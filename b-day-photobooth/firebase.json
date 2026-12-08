@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "site": "b-day-photobooth",
+    "public": ".",
+    "ignore": ["firebase.json", "**/.*"]
+  }
+}
