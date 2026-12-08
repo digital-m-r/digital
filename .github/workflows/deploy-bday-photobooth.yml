@@ -1,0 +1,21 @@
+name: Deploy b-day-photobooth
+
+on:
+  push:
+    branches: [main]
+    paths: ['b-day-photobooth/**']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          # ⚠️ Usa el MISMO nombre de secreto que tu workflow actual
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FERIA_MATERIAL_LOSS }}
+          channelId: live
+          projectId: feria-material-loss
+          entryPoint: b-day-photobooth
