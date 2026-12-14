@@ -78,14 +78,22 @@
   #viewer h1{font-family:'Chewy',cursive;font-weight:400;color:var(--pink);font-size:40px;text-align:center;line-height:1}
   #viewer p{text-align:center;max-width:380px}
   @media (orientation:portrait){
-    #booth{flex-direction:column;justify-content:flex-start;gap:14px;padding:12px 4vw calc(76px + env(safe-area-inset-bottom))}
-    #stage{height:auto;width:min(88vw,calc(66dvh*9/16));max-width:none}
-    #panel{gap:10px;width:100%}
-    #panel h1,#panel h2,.hint{display:none}
-    .toggle button{padding:9px 16px}
-    #shoot{font-size:clamp(26px,7vw,40px);padding:16px 30px}
+    html,body{overflow:hidden;height:100%}
+    #booth{display:block;min-height:0;height:100dvh;padding:0}
+    #stage{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);height:auto;
+      width:min(100vw,calc(100dvh*9/16));aspect-ratio:9/16;max-width:none}
+    #view,#flash{border-radius:0;box-shadow:none}
+    #panel{position:fixed;left:0;right:0;bottom:0;max-width:none;flex-direction:row;flex-wrap:wrap;justify-content:center;
+      gap:8px;padding:28px 10px calc(12px + env(safe-area-inset-bottom));
+      background:linear-gradient(rgba(239,232,222,0),rgba(239,232,222,.88) 45%);transition:opacity .25s}
+    #panel h1,#panel h2,.hint,.corner{display:none}
+    .toggle{padding:3px}
+    .toggle button{padding:6px 12px;font-size:14px}
+    #shoot{flex-basis:100%;max-width:340px;font-size:clamp(22px,6.5vw,32px);padding:12px 24px;box-shadow:0 6px 0 #a80f57}
+    #msg{flex-basis:100%;font-size:14px;min-height:0}
+    body.shooting #panel{opacity:0;pointer-events:none}
     #result .wrap{flex-direction:column;gap:14px}
-    #resImg{height:auto;max-height:56dvh;width:auto;max-width:82vw;transform:rotate(-1deg)}
+    #resImg{height:auto;max-height:72dvh;width:auto;max-width:94vw;transform:none}
     #resSide{gap:12px;max-width:none;width:100%}
     #resSide h1{font-size:clamp(34px,9vw,52px)}
     #qrTxt{font-size:18px}
@@ -586,7 +594,7 @@ function flash(){ const f=$('flash'); f.classList.remove('go'); void f.offsetWid
 async function shoot(){
   if (busy || resultOpen) return;
   if (!camReady){ $('msg').textContent='La cámara aún no está lista.'; return; }
-  busy=true; $('shoot').disabled=true; shooting=true; taken=[];
+  busy=true; $('shoot').disabled=true; shooting=true; taken=[]; document.body.classList.add('shooting');
   const slots=LAYOUTS[mode].slots;
   for(let i=0;i<slots.length;i++){
     await countdown(i===0?CONFIG.segundosCuentaRegresiva:Math.min(3,CONFIG.segundosCuentaRegresiva));
@@ -595,7 +603,7 @@ async function shoot(){
   }
   await sleep(400);
   const out=mk(W,H); composite(out.getContext('2d'),mode,taken);
-  shooting=false; taken=[]; busy=false; $('shoot').disabled=false;
+  shooting=false; taken=[]; busy=false; $('shoot').disabled=false; document.body.classList.remove('shooting');
   showResult(out);
 }
 $('shoot').onclick=shoot;
@@ -661,8 +669,8 @@ async function openGallery(){
 }
 // Acceso oculto a la galería: tecla G o 3 toques rápidos en el título "Cabina de fotos"
 let taps=0, tapT=null;
-document.querySelector('#panel h1').addEventListener('click',()=>{ taps++; clearTimeout(tapT);
-  tapT=setTimeout(()=>taps=0,800); if(taps>=3){ taps=0; openGallery(); } });
+[document.querySelector('#panel h1'),view].forEach(el=>el.addEventListener('click',()=>{ if(busy) return; taps++; clearTimeout(tapT);
+  tapT=setTimeout(()=>taps=0,800); if(taps>=3){ taps=0; openGallery(); } }));
 $('galClose').onclick=()=>$('gallery').classList.remove('open');
 $('galClear').onclick=async()=>{ if(!confirm('¿Borrar TODAS las fotos de este equipo?')) return;
   const d=await idb(); d.transaction('fotos','readwrite').objectStore('fotos').clear(); setTimeout(openGallery,200); };
