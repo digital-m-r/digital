@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador Hodeia</title>
+<meta name="claude:search" content="Simulador interactivo para practicar el levantamiento de tarjetas de anormalidades y condiciones inseguras en una app tipo Hodeia. El participante encuentra la falla en un dibujo de la máquina, inicia sesión, crea el TAG, llena el formulario, toma la foto de evidencia y lo envía, con puntaje por caso. Incluye pasos para instalar la app en Android y iPhone y un quiz final. Parecido a un entrenamiento guiado o simulación de app móvil.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1230);--ink:light-dark(#0f1a3d,#eef1fb);--mut:light-dark(#55607e,#a9b2cf);--navy:#0a1f7a;--sky:#13a6e6;--pink:#ec5fa8;--ok:#1f9d55;--bad:#d8343f;--card:light-dark(#f2f5fb,#141d42);--line:light-dark(#d9dfec,#27315a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;padding:26px 0 22px}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,50px);font-weight:900}
+header p{margin:6px 0 0;color:#c9d3ff;max-width:60ch}
+.modes{display:flex;gap:6px;background:#ffffff1f;padding:5px;border-radius:999px}
+.modes button{border:0;background:none;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;min-height:44px}
+.modes button[aria-pressed=true]{background:#fff;color:var(--navy)}
+</style>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Simulador Hodeia</h1>
+      <p>Practica el levantamiento de tarjetas de anormalidades y condiciones inseguras, igual que en tu celular: encuentra la falla, crea el TAG, toma la evidencia y envíalo.</p>
+    </div>
+    <div class="modes" role="group" aria-label="Modo">
+      <button id="mGuia" aria-pressed="true">Práctica guiada</button>
+      <button id="mReto" aria-pressed="false">Reto</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.sim{background:linear-gradient(var(--navy) 0 120px,var(--bg) 120px);padding-bottom:40px}
+.sim .wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+@media(max-width:860px){.sim .wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 10px 30px #0a1f7a22}
+.case-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.tag{display:inline-block;background:var(--card);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;color:var(--mut)}
+.panel h2{font-size:clamp(24px,3vw,32px);font-weight:900;margin:10px 0 6px}
+.story{margin:0 0 12px;color:var(--mut)}
+.pic{position:relative;border-radius:16px;overflow:hidden;background:#e9eef7;border:1px solid var(--line)}
+.pic svg{display:block;width:100%;height:auto}
+.pic .ask{position:absolute;left:10px;bottom:10px;background:#0a1f7ae6;color:#fff;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:700}
+.steps{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:6px}
+.steps li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--card);font-size:15px}
+.steps b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-size:14px}
+.steps li.now{outline:2px solid var(--sky)}
+.steps li.now b{background:var(--sky);color:#fff}
+.steps li.done b{background:var(--ok);color:#fff}
+.steps li.na{opacity:.55}
+.fb{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--card);font-size:15px;min-height:48px}
+.fb.bad{background:light-dark(#fde8ea,#3a1620);color:light-dark(#8d1c25,#ffb3ba)}
+.fb.good{background:light-dark(#e3f6ec,#12301f);color:light-dark(#145c34,#9be3b8)}
+.fb ul{margin:6px 0 0;padding-left:20px}
+.stats{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.stats div{flex:1 1 90px;background:var(--card);border-radius:14px;padding:8px 12px}
+.stats small{display:block;color:var(--mut);font-size:13px}
+.stats strong{font-size:26px;font-weight:900}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;background:var(--card);color:var(--ink)}
+.btn.pri{background:var(--sky);color:#fff}
+</style>
+<section class="sim">
+  <div class="wrap">
+    <div class="panel" aria-live="polite">
+      <div class="case-top"><span class="tag" id="caseN">Caso 1 de 5</span><span class="tag" id="caseLine">Línea</span></div>
+      <h2 id="caseTitle">Cargando caso</h2>
+      <p class="story" id="caseText"></p>
+      <div class="pic" id="pic"></div>
+      <ol class="steps" id="steps"></ol>
+      <div class="fb" id="fb"></div>
+      <div class="stats">
+        <div><small>Puntaje del caso</small><strong id="sScore">100</strong></div>
+        <div><small>Tiempo</small><strong id="sTime">0:00</strong></div>
+        <div><small>Errores</small><strong id="sErr">0</strong></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="tblBtn">Ver tabla de usuarios</button>
+        <button class="btn" id="skipBtn">Saltar caso</button>
+      </div>
+    </div>
+
+<style>
+.phone{background:#111;border-radius:44px;padding:12px;box-shadow:0 20px 50px #0006;position:sticky;top:16px}
+@media(max-width:860px){.phone{position:static;max-width:390px;margin:0 auto;width:100%}}
+.scr{background:#fff;color:#1d2433;border-radius:34px;height:690px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sbar{display:flex;justify-content:space-between;padding:10px 22px 4px;font-size:13px;font-weight:700;color:#1d2433}
+.view{flex:1;overflow-y:auto;display:none;flex-direction:column}
+.view.on{display:flex}
+.grad{background:linear-gradient(90deg,#8a3fb0,#2a8fb8 55%,#1aa39a);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#fff;flex:none}
+.ib{background:none;border:0;color:#fff;width:44px;height:44px;display:grid;place-items:center;border-radius:12px}
+.ib svg{width:26px;height:26px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.ba{font-weight:900;font-size:24px;color:#e2336f;display:flex;align-items:center;gap:6px}
+.fld{width:100%;text-align:left;font-size:13px;color:#5a6377}
+.fld input{width:100%;font-size:16px;padding:10px 12px;border:1px solid #c9d0dd;border-radius:10px;margin-top:4px;color:#1d2433;background:#fff}
+.bb{width:100%;border:0;border-radius:10px;background:#13a6e6;color:#fff;font-weight:700;padding:12px;min-height:44px}
+.err{color:#d8343f;font-size:13px;min-height:18px}
+.apps{display:flex;gap:26px;justify-content:center;padding:30px 10px}
+.app{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#5a6377}
+.app span{width:74px;height:74px;border-radius:50%;display:grid;place-items:center}
+.app svg{width:40px;height:40px}
+.nav{margin-top:auto;display:flex;border-top:1px solid #e3e7ef;flex:none}
+.nav button{flex:1;border:0;background:#fff;padding:10px 4px;font-size:12px;color:#5a6377;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}
+.nav svg{width:22px;height:22px}
+.pulse{animation:pl 1.2s infinite;position:relative;z-index:2}
+@keyframes pl{0%{box-shadow:0 0 0 0 #13a6e6aa}70%{box-shadow:0 0 0 14px #13a6e600}100%{box-shadow:0 0 0 0 #13a6e600}}
+.qrboard{background:#f4f1e8;border:8px solid #b8a27a;border-radius:8px;padding:14px;width:100%;color:#333;font-size:13px}
+.qr{width:120px;height:120px;margin:8px auto;border:0;background:#fff;padding:6px;border-radius:8px;display:block}
+</style>
+    <div class="phone">
+      <div class="scr" id="scr">
+        <div class="sbar"><span id="clock">9:41</span><span>5G ▮▮▮</span></div>
+
+        <div class="view on" id="vWait">
+          <div class="center"><svg width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="#13a6e6" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <strong>Paso 1: identifica la anormalidad</strong><span style="color:#5a6377;font-size:14px">Toca en la imagen del caso el lugar donde está la anormalidad o condición insegura.</span></div>
+        </div>
+
+        <div class="view" id="vQr">
+          <div class="center">
+            <strong>Pizarrón de tu línea</strong>
+            <div class="qrboard"><span id="qrLine">Línea</span>
+              <button class="qr" id="qrBtn" aria-label="Escanear código QR"><svg viewBox="0 0 21 21" width="100%" height="100%" shape-rendering="crispEdges"><path fill="#111" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#fff" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#111" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM9 1h2v2H9zM8 4h1v3H8zM11 5h2v2h-2zM9 9h3v1H9zM13 8h2v3h-2zM8 12h2v2H8zM16 9h3v2h-3zM10 15h3v2h-3zM14 13h2v2h-2zM17 14h3v1h-3zM15 17h2v3h-2zM18 18h2v2h-2zM9 18h2v2H9zM1 9h4v2H1zM4 12h2v1H4z"/></svg></button>
+              <div>Usuario: ver tabla · Toca el QR para escanearlo</div>
+            </div>
+            <span style="font-size:13px;color:#5a6377">o abre el enlace <u>BuildApp – Iniciar sesión</u></span>
+          </div>
+        </div>
+
+        <div class="view" id="vLogin">
+          <div class="center">
+            <div class="ba"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M4 20 11 4h3l7 16h-4l-4.5-10L8 20z" fill="#e2336f"/></svg>BuildApp</div>
+            <strong>Iniciar sesión</strong>
+            <label class="fld">Usuario<input id="fUser" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ej. botellas.1"></label>
+            <label class="fld">Contraseña<input id="fPass" type="password" value="xxxxxxxx" readonly aria-readonly="true"></label>
+            <div class="err" id="loginErr"></div>
+            <button class="bb" id="loginBtn">Iniciar sesión</button>
+            <span style="font-size:12px;color:#5a6377">En el simulador la contraseña ya está escrita. En planta viene en el pizarrón de tu línea.</span>
+          </div>
+        </div>
+
+        <div class="view" id="vHome">
+          <div class="grad"><button class="ib" data-w="El menú no es lo que buscas. Busca el ícono de celular arriba a la derecha."><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+            <button class="ib" id="mobBtn" aria-label="Versión móvil"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 9l3 3-3 3"/></svg></button></div>
+          <div style="padding:14px;font-size:13px;color:#5a6377" id="homeUser">admin</div>
+          <div class="apps" style="opacity:.6">
+            <button class="app" data-w="Primero entra a la versión móvil (ícono de celular arriba a la derecha)."><span style="background:#f7b2e0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10l1.5 1.5L12 9M8 15l1.5 1.5L12 14M14 10h3M14 15h3"/></svg></span>TAGs</button>
+            <button class="app" data-w="Primero entra a la versión móvil (ícono de celular arriba a la derecha)."><span style="background:#1b5fae"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="9" r="4"/><path d="M4 21c1-4 4-6 7-6s6 2 7 6M17 5l2-1M7 5 5 4"/></svg></span>AM</button>
+          </div>
+        </div>
+
+        <div class="view" id="vMob">
+          <div class="grad"><span style="font-weight:700;padding-left:8px">Hodeia móvil</span><span></span></div>
+          <div class="apps">
+            <button class="app" id="tagIcon"><span style="background:#f7b2e0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10l1.5 1.5L12 9M8 15l1.5 1.5L12 14M14 10h3M14 15h3"/></svg></span>TAGs</button>
+            <button class="app" data-w="AM es para consultar mantenimiento autónomo. Para levantar una tarjeta entra a TAGs."><span style="background:#1b5fae"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="9" r="4"/><path d="M4 21c1-4 4-6 7-6s6 2 7 6"/></svg></span>AM</button>
+          </div>
+        </div>
+
+        <div class="view" id="vTags">
+          <div class="grad"><span style="font-weight:700;padding-left:8px">Tags</span><span></span></div>
+          <div class="center" style="color:#5a6377;font-size:14px" id="myTags">No tienes TAGs abiertos.</div>
+          <div class="nav">
+            <button data-w="Mis TAGs muestra los que ya levantaste. Para uno nuevo toca Crear TAG."><svg viewBox="0 0 24 24" fill="#13a6e6"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6z"/></svg>Mis TAGs</button>
+            <button data-w="Asignados son los TAGs que te toca atender. Para uno nuevo toca Crear TAG."><svg viewBox="0 0 24 24" fill="#555"><rect x="5" y="4" width="14" height="17" rx="2"/></svg>Asignados</button>
+            <button id="crearTag"><svg viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"><rect x="4" y="6" width="14" height="14" rx="2"/><path d="M14 4l6 6-7 7h-3v-3z"/></svg>Crear TAG</button>
+          </div>
+        </div>
+
+<style>
+.form{padding:0 14px 20px;font-size:13px}
+.form h4{color:#13a6e6;margin:16px 0 6px;font-size:13px}
+.form label{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eef1f6;padding:4px 0;color:#3a4256}
+.form select{font-size:16px;border:0;background:none;text-align:right;max-width:62%;color:#1d2433;padding:8px 0}
+.form textarea{width:100%;font-size:16px;border:1px solid #c9d0dd;border-radius:8px;padding:8px;min-height:70px;color:#1d2433;background:#fff}
+.form .qs{display:block;margin:6px auto 10px;width:60%;border:0;border-radius:6px;background:#13a6e6;color:#fff;padding:8px;font-size:12px;font-weight:700}
+.pbtn{display:block;width:100%;border:0;border-radius:4px;background:#13a6e6;color:#fff;font-weight:700;font-size:12px;padding:10px;margin:6px 0;min-height:44px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0}
+.sw input{appearance:none;width:46px;height:26px;border-radius:13px;background:#c9d0dd;position:relative;cursor:pointer;flex:none}
+.sw input::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.sw input:checked{background:#13a6e6}.sw input:checked::after{left:23px}
+.thumb{display:flex;align-items:center;gap:8px;font-size:12px;color:#1f9d55;margin:4px 0}
+.thumb svg{width:64px;border-radius:6px;border:1px solid #ddd}
+.send{background:#0b7fc0}
+#solBox{display:none}
+</style>
+        <div class="view" id="vForm">
+          <div class="grad" style="height:48px"><span style="font-weight:700;padding-left:8px">≡ Tags</span><span></span></div>
+          <form class="form" id="form" onsubmit="return false">
+            <h4>INFORMACIÓN GENERAL</h4>
+            <button type="button" class="qs" data-w="El QR scan llena la ubicación escaneando la etiqueta del equipo. En el simulador llena los campos a mano.">QR SCAN</button>
+            <label>Área<select id="fArea"></select></label>
+            <label>Línea<select id="fLinea"></select></label>
+            <label>Equipo/máquina<select id="fEquipo"></select></label>
+            <label>Estación<select id="fEst"></select></label>
+            <label>Tipo de tag<select id="fTipo"></select></label>
+            <label>Subtipo<select id="fSub"></select></label>
+            <label>Prioridad<select id="fPrio"></select></label>
+            <h4>FOTO</h4>
+            <button type="button" class="pbtn" id="upBtn">SUBIR ARCHIVO</button>
+            <button type="button" class="pbtn" id="camBtn">TOMAR FOTO</button>
+            <div id="photoOut"></div>
+            <h4>MÁS INFORMACIÓN (FORMATO: NÓMINA_DESCRIPCIÓN DE LA ANOMALÍA)</h4>
+            <textarea id="fDesc" placeholder="ej. 123456_fuga de aceite bajo la llenadora"></textarea>
+            <div class="sw"><span>¿Guardar como implementado?</span><input type="checkbox" id="fImpl" aria-label="Guardar como implementado"></div>
+            <div id="solBox">
+              <h4>RESOLUCIÓN</h4>
+              <textarea id="fRes" placeholder="Describe qué hiciste para corregirla"></textarea>
+              <h4>FOTOS DE LA SOLUCIÓN</h4>
+              <button type="button" class="pbtn" id="solUp">SUBIR ARCHIVO</button>
+              <button type="button" class="pbtn" id="solCam">TOMAR FOTO</button>
+              <div id="solOut"></div>
+            </div>
+            <button type="button" class="pbtn send" id="sendBtn" style="margin-top:16px">ENVIAR</button>
+          </form>
+        </div>
+
+        <div class="view" id="vDone">
+          <div class="center">
+            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#1f9d55" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M7 12l3.5 3.5L17 9"/></svg>
+            <strong style="font-size:20px">TAG enviado</strong>
+            <span id="folio" style="color:#5a6377"></span>
+            <button class="bb" id="nextBtn">Siguiente caso</button>
+          </div>
+        </div>
+
+<style>
+.ov{position:absolute;inset:0;background:#000;color:#fff;display:none;flex-direction:column;z-index:5}
+.ov.on{display:flex}
+.ov .vf{flex:1;display:grid;place-items:center;padding:16px;position:relative}
+.ov .vf svg{width:100%;border-radius:10px}
+.shut{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:#fff3;margin:18px auto 28px;display:block}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px;background:#fff;flex:1;align-content:start}
+.gal button{border:3px solid transparent;padding:0;border-radius:8px;overflow:hidden;background:#eee}
+.gal svg{display:block;width:100%}
+.ovh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#1d2433;font-weight:700}
+.ovh button{background:none;border:0;color:#fff;min-height:44px;padding:0 10px}
+</style>
+        <div class="ov" id="ovCam">
+          <div class="ovh"><span>Cámara</span><button id="camX">Cancelar</button></div>
+          <div class="vf" id="camView"></div>
+          <button class="shut" id="shutter" aria-label="Tomar foto"></button>
+        </div>
+        <div class="ov" id="ovGal">
+          <div class="ovh"><span>Galería · elige la foto</span><button id="galX">Cancelar</button></div>
+          <div class="gal" id="galGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;background:#0a1f7acc;display:none;place-items:center;z-index:20;padding:16px}
+.dlg.on{display:grid}
+.dlg>div{background:var(--bg);color:var(--ink);border-radius:20px;padding:20px;max-width:520px;width:100%;max-height:85vh;overflow:auto}
+.dlg table{width:100%;border-collapse:collapse;font-size:15px}
+.dlg td,.dlg th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.dlg th{background:var(--card)}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="dlgT" style="font-size:24px">Usuarios por línea</h3><button class="btn" id="dlgX">Cerrar</button></div>
+    <p style="color:var(--mut);margin:8px 0">Tabla del manual: el usuario y la contraseña de cada línea son iguales.</p>
+    <table><thead><tr><th>Línea</th><th>Usuario</th></tr></thead><tbody id="tblBody"></tbody></table>
+  </div>
+</div>
+
+<style>
+.inst{background:var(--card);padding:48px 0}
+.inst h2,.quiz h2{font-size:clamp(28px,4vw,40px);font-weight:900;margin-bottom:8px}
+.inst .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:20px}
+.inst .col{background:var(--bg);border-radius:20px;padding:20px}
+.inst h3{font-size:22px;margin-bottom:10px}
+.inst ol{margin:0;padding-left:22px;display:grid;gap:8px}
+.lead{color:var(--mut);max-width:70ch;margin:0}
+</style>
+<section class="inst">
+  <div class="wrap">
+    <h2>Instala Hodeia en tu celular</h2>
+    <p class="lead">Así queda como app en tu pantalla de inicio y levantas tarjetas en segundos desde la línea.</p>
+    <div class="cols">
+      <div class="col"><h3>Android</h3><ol><li>Inicia sesión en Hodeia.</li><li>Entra a la versión móvil (ícono de celular arriba a la derecha).</li><li>Toca <b>Add to home screen</b>, o abre el menú ⋮ del navegador y elige <b>Instalar aplicación</b>.</li></ol></div>
+      <div class="col"><h3>iPhone</h3><ol><li>Inicia sesión en Hodeia.</li><li>Entra a la versión móvil.</li><li>Toca el botón <b>Compartir</b> en la parte inferior y elige <b>Agregar a inicio</b>.</li><li>Cambia el nombre si quieres y toca <b>Agregar</b>.</li></ol></div>
+      <div class="col"><h3>Computadora</h3><ol><li>Abre Edge y una pestaña nueva.</li><li>Toca la casita junto a la barra de búsqueda.</li><li>Entra a la sección <b>BMM</b>.</li><li>En el apartado <b>CI</b> da clic en <b>HODEIA</b> e ingresa con el usuario de tu línea.</li></ol></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.quiz{padding:48px 0 30px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:20px}
+.q{border:1px solid var(--line);border-radius:18px;padding:18px}
+.q p{margin:0 0 10px;font-weight:700}
+.q button{display:block;width:100%;text-align:left;margin:6px 0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:44px}
+.q button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.q button.no{background:var(--bad);color:#fff;border-color:var(--bad)}
+.q small{display:block;color:var(--mut);margin-top:6px;min-height:20px}
+.qscore{font-size:22px;font-weight:900;margin-top:18px}
+footer{padding:20px 0 40px;color:var(--mut);font-size:13px}
+</style>
+<section class="quiz">
+  <div class="wrap">
+    <h2>Pon a prueba lo aprendido</h2>
+    <p class="lead">Seis preguntas rápidas sobre el manual de uso. Toca una respuesta en cada tarjeta.</p>
+    <div class="qgrid" id="quiz"></div>
+    <div class="qscore" id="qScore"></div>
+  </div>
+</section>
+<footer><div class="wrap">Simulador de práctica basado en el Manual de uso de Hodeia. Los catálogos de área, equipo, estación, tipo y subtipo son ejemplos para practicar; en Hodeia verás los de tu línea. Ningún TAG de este simulador se registra en la plataforma.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LINES=[["Botellas 1","botellas.1"],["Botellas 2","botellas.2"],["Botellas 3","botellas.3"],["Botellas 5","botellas.5"],["Botellas 6","botellas.6"],["Botellas 8","botellas.8"],["RollOn 1","rollon.1"],["Labello 1","labello.1"],["Blister 1","blister.1"],["Blister 2","blister.2"],["Nueva Lip","nueva.lip"],["Banda Manual","banda.manual"],["Linea Pago","linea.pago"],["LineaTubos 1","lineatubos.1"],["LineaTubos 2","lineatubos.2"],["LineaTubos 3","lineatubos.3"],["LineaTubos 4","lineatubos.4"],["LineaTubos 5","lineatubos.5"],["LineaTarros 1","lineatarros.1"],["LineaLatas 2","linealatas.2"],["LineaTarros 3","lineatarros.3"],["LineaTarros 4","lineatarros.4"],["Nueva Tarros","nueva.tarros"]];
+const TIPOS=["AM: Falla de condiciones básicas","AM: Fuente de contaminación","AM: Lugar de difícil acceso","AM: Defecto menor","Seguridad: Condición insegura"];
+const SUB={AM:["Limpieza","Lubricación","Apriete","Fuga","Desgaste"],Seg:["Guarda o protección","Eléctrico","Piso o derrame","Ergonomía","EPP"]};
+const EQ=["Llenadora","Taponadora","Etiquetadora","Encartonadora","Banda transportadora"];
+const CASES=[
+ {linea:"Botellas 1",user:"botellas.1",eq:"Llenadora",v:"leak",ok:[1],fixed:false,t:"Fuga de aceite en la llenadora",s:"En tu ronda de inicio de turno ves gotas de aceite debajo de la llenadora. No se puede corregir en este momento: hay que reportarla para que mantenimiento la atienda.",fix:""},
+ {linea:"LineaTubos 2",user:"lineatubos.2",eq:"Taponadora",v:"guard",ok:[4],fixed:false,t:"Guarda abierta en la taponadora",s:"La guarda de protección de la taponadora quedó abierta y le falta un tornillo. Cualquiera podría meter la mano mientras el equipo gira.",fix:""},
+ {linea:"Labello 1",user:"labello.1",eq:"Etiquetadora",v:"dust",ok:[0,1],fixed:true,t:"Sensor sucio en la etiquetadora",s:"El sensor de la etiquetadora tiene residuos de producto y polvo. Lo limpiaste en ese momento con paño y alcohol isopropílico, siguiendo el estándar de limpieza.",fix:"Limpieza del sensor"},
+ {linea:"Blister 1",user:"blister.1",eq:"Banda transportadora",v:"cable",ok:[4],fixed:false,t:"Cable pelado junto a la banda",s:"Un cable de alimentación cerca de la banda transportadora tiene el forro roto y se ve el cobre. No lo toques: repórtalo.",fix:""},
+ {linea:"LineaTarros 1",user:"lineatarros.1",eq:"Encartonadora",v:"screw",ok:[0,3],fixed:true,t:"Tornillo flojo en la guía",s:"Un tornillo de la guía de la encartonadora estaba flojo. Con la herramienta de tu estación lo apretaste en el momento y la guía quedó firme.",fix:"Apriete del tornillo"}
+];
+const HOT={leak:[115,150,90,50],guard:[205,45,100,110],dust:[70,55,60,50],cable:[225,10,80,60],screw:[150,130,60,45]};
+
+function scene(v,opt={}){
+ const blur=opt.blur?'filter="url(#bl)"':'';
+ let x='';
+ if(v==='leak')x='<g fill="#3b2a10"><ellipse cx="160" cy="182" rx="34" ry="6" opacity=".75"/><path d="M150 162q3 6 0 9q-3-3 0-9zM165 160q3 7 0 10q-3-3 0-10zM176 166q3 6 0 9q-3-3 0-9z"/></g>';
+ if(v==='guard')x='<g><rect x="232" y="58" width="60" height="84" fill="#f5c518" stroke="#b58e00" stroke-width="3" transform="skewY(-14) translate(0,62)" opacity=".95"/><circle cx="226" cy="70" r="4" fill="#666"/><circle cx="226" cy="130" r="4" fill="#fff" stroke="#999"/></g>';
+ if(v==='dust')x='<g><rect x="88" y="66" width="26" height="18" rx="3" fill="#2d6cdf"/><g fill="#8a6a3a">'+[[90,70],[96,76],[104,68],[110,78],[100,82],[93,80],[107,73]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.4"/>`).join('')+'</g></g>';
+ if(v==='cable')x='<g fill="none" stroke-linecap="round"><path d="M300 0q-30 30-40 70" stroke="#222" stroke-width="7"/><path d="M262 30q-6 8-8 16" stroke="#e08a2e" stroke-width="7"/></g>';
+ if(v==='screw')x='<g><rect x="150" y="146" width="70" height="7" fill="#9aa3b3"/><g transform="rotate(-20 182 142)"><rect x="178" y="128" width="8" height="18" fill="#c9ced8" stroke="#666"/><rect x="174" y="124" width="16" height="6" fill="#aab" stroke="#666"/></g></g>';
+ const mark=opt.mark&&HOT[v]?`<rect x="${HOT[v][0]}" y="${HOT[v][1]}" width="${HOT[v][2]}" height="${HOT[v][3]}" rx="12" fill="none" stroke="#d8343f" stroke-width="4"/>`:'';
+ return `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dibujo del equipo en la línea"><defs><filter id="bl"><feGaussianBlur stdDeviation="6"/></filter></defs><g ${blur}>
+ <rect width="320" height="200" fill="#e4e9f2"/><rect y="168" width="320" height="32" fill="#c8d0dc"/>
+ <rect x="60" y="40" width="160" height="120" rx="8" fill="#d6dbe4" stroke="#8b94a6" stroke-width="3"/>
+ <rect x="76" y="54" width="70" height="40" rx="4" fill="#9fc8e8" stroke="#6f8aa6" stroke-width="2"/>
+ <rect x="156" y="56" width="48" height="30" rx="4" fill="#20304f"/><circle cx="170" cy="71" r="5" fill="#2ecc71"/><circle cx="188" cy="71" r="5" fill="#e74c3c"/>
+ <rect x="40" y="152" width="240" height="12" rx="6" fill="#5a6377"/>
+ ${[52,92,232,262].map(b=>`<g><rect x="${b}" y="126" width="16" height="26" rx="4" fill="#fff" stroke="#9aa3b3"/><rect x="${b+4}" y="120" width="8" height="7" fill="#1b5fae"/></g>`).join('')}
+ <rect x="220" y="50" width="76" height="100" rx="6" fill="none" stroke="#8b94a6" stroke-width="3" stroke-dasharray="${v==='guard'?'6 6':'0'}"/>
+ <circle cx="258" cy="100" r="18" fill="#b9c0cc" stroke="#8b94a6" stroke-width="3"/>
+ ${x}${mark}</g></svg>`;
+}
+
+const S={mode:'guia',i:0,stage:0,err:0,pen:0,t0:Date.now(),res:[],photo:null,sol:null,hits:[]};
+const STEPS=["Identifica la anormalidad o condición insegura","Accede a Hodeia: escanea el QR e inicia sesión","Ingresa a la versión móvil","Selecciona Crear TAG","Completa la información y adjunta evidencia","Registra la solución (si la corregiste al momento)","Envía el TAG"];
+const stepOf=st=>[0,1,1,2,3,3,4,6][st];
+const HINT={0:"Toca en la imagen el lugar exacto de la anormalidad.",1:"Toca el código QR del pizarrón de tu línea.",2:"Escribe el usuario de tu línea (botón Ver tabla de usuarios) e inicia sesión.",3:"Toca el ícono de celular, arriba a la derecha, para entrar a la versión móvil.",4:"Toca el ícono rosa de TAGs.",5:"Toca Crear TAG en la barra de abajo.",6:"Llena todos los campos, toma la foto y revisa si aplica Guardar como implementado. Luego toca ENVIAR.",7:"¡Listo! Pasa al siguiente caso."};
+const TARGET={0:null,1:'qrBtn',2:'loginBtn',3:'mobBtn',4:'tagIcon',5:'crearTag',6:'sendBtn',7:'nextBtn'};
+const C=()=>CASES[S.i];
+
+function opts(el,arr,ph){el.innerHTML=`<option value="">${ph||'Selecciona'}</option>`+arr.map(a=>`<option>${a}</option>`).join('')}
+function fillForm(){
+ opts($('fArea'),["FIL – Llenado","ENV – Envasado","EMP – Empaque"]);
+ opts($('fLinea'),LINES.map(l=>l[0]));opts($('fEquipo'),EQ);
+ opts($('fEst'),["Estación 1","Estación 2","Estación 3","Estación 4"]);
+ opts($('fTipo'),TIPOS);opts($('fSub'),[],'Elige primero el tipo');opts($('fPrio'),["Alta","Media","Baja"]);
+ $('fDesc').value='';$('fRes').value='';$('fImpl').checked=false;$('solBox').style.display='none';
+ $('photoOut').innerHTML='';$('solOut').innerHTML='';S.photo=null;S.sol=null;
+}
+$('fTipo').addEventListener('change',e=>opts($('fSub'),e.target.value?(e.target.value.startsWith('AM')?SUB.AM:SUB.Seg):[],e.target.value?'Selecciona':'Elige primero el tipo'));
+$('fImpl').addEventListener('change',e=>$('solBox').style.display=e.target.checked?'block':'none');
+
+function view(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));}
+function go(st){
+ S.stage=st;
+ view(['vWait','vQr','vLogin','vHome','vMob','vTags','vForm','vDone'][st]);
+ renderSteps();hint();
+}
+function hint(){
+ document.querySelectorAll('.pulse').forEach(e=>e.classList.remove('pulse'));
+ const t=TARGET[S.stage];
+ if(S.mode==='guia'){if(t)$(t).classList.add('pulse');if(S.stage===0)drawPic(true)}
+ if(!$('fb').dataset.keep)say(S.mode==='guia'?HINT[S.stage]:(S.stage===0?"Modo reto: encuentra la anormalidad sin pistas.":"Modo reto: sin pistas. Cada toque equivocado resta puntos."));
+}
+function say(h,cls=''){const f=$('fb');f.className='fb '+cls;f.innerHTML=h;}
+function renderSteps(){
+ const cur=stepOf(S.stage),fixed=C().fixed,done=S.stage===7;
+ $('steps').innerHTML=STEPS.map((s,k)=>{
+  let c=done||k<cur?'done':k===cur?'now':'';
+  if(k===5&&!fixed)c='na';
+  if(k===5&&fixed&&S.stage===6)c='now';
+  return `<li class="${c}"><b>${c==='done'?'✓':k+1}</b><span>${s}${k===5&&!fixed?' · no aplica en este caso':''}</span></li>`}).join('');
+}
+function drawPic(pulse){
+ const c=C(),h=HOT[c.v];
+ $('pic').innerHTML=scene(c.v,{mark:S.stage>0})+(S.stage===0?'<span class="ask">¿Dónde está la anormalidad? Toca la imagen</span>':'');
+ const svg=$('pic').querySelector('svg');
+ if(S.stage===0){
+  svg.style.cursor='crosshair';
+  if(pulse&&S.mode==='guia'){svg.insertAdjacentHTML('beforeend',`<rect x="${h[0]}" y="${h[1]}" width="${h[2]}" height="${h[3]}" rx="12" fill="#13a6e633" stroke="#13a6e6" stroke-width="3" stroke-dasharray="6 5"><animate attributeName="opacity" values="1;.3;1" dur="1.4s" repeatCount="indefinite"/></rect>`)}
+  svg.addEventListener('click',ev=>{
+   const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());
+   if(q.x>=h[0]&&q.x<=h[0]+h[2]&&q.y>=h[1]&&q.y<=h[1]+h[3]){say("<b>¡Bien visto!</b> Esa es la anormalidad. Ahora repórtala en Hodeia.","good");$('fb').dataset.keep=1;go(1);drawPic();setTimeout(()=>{delete $('fb').dataset.keep},1800)}
+   else wrong("Ahí no está. Observa con calma el equipo: fugas, guardas, cables, suciedad o piezas flojas.");
+  });
+ }
+}
+function wrong(m){S.err++;S.pen+=5;say('<b>Ups.</b> '+m,'bad');upd();}
+function upd(){$('sErr').textContent=S.err;$('sScore').textContent=Math.max(0,100-S.pen);}
+
+function loadCase(){
+ const c=C();S.err=0;S.pen=0;S.t0=Date.now();
+ $('caseN').textContent=`Caso ${S.i+1} de ${CASES.length}`;$('caseLine').textContent=c.linea;
+ $('caseTitle').textContent=c.t;$('caseText').textContent=c.s;
+ $('qrLine').textContent='Pizarrón · '+c.linea;$('fUser').value='';$('loginErr').textContent='';
+ fillForm();upd();go(0);drawPic(true);
+}
+
+$('scr').addEventListener('click',e=>{const w=e.target.closest('[data-w]');if(w)wrong(w.dataset.w)});
+$('qrBtn').onclick=()=>go(2);
+$('loginBtn').onclick=()=>{
+ const u=$('fUser').value.trim().toLowerCase();
+ if(u===C().user){$('homeUser').textContent='Sesión: '+u;go(3)}
+ else{$('loginErr').textContent=u?'Usuario incorrecto para esta línea.':'Escribe el usuario de tu línea.';wrong(`El usuario de ${C().linea} viene en la tabla del pizarrón. Toca “Ver tabla de usuarios”.`)}
+};
+$('fUser').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+$('mobBtn').onclick=()=>go(4);
+$('tagIcon').onclick=()=>go(5);
+$('crearTag').onclick=()=>{fillForm();go(6)};
+
+let camFor='main';
+function openCam(f){camFor=f;$('camView').innerHTML=scene(f==='sol'?'none':C().v);$('ovCam').classList.add('on')}
+function openGal(f){
+ camFor=f;const v=f==='sol'?'none':C().v;
+ const items=f==='sol'?[['ok',scene('none')],['blur',scene('none',{blur:1})]]:[['blur',scene(v,{blur:1})],['other',scene('none')],['ok',scene(v)],['other',scene(CASES[(S.i+1)%5].v)]];
+ $('galGrid').innerHTML=items.map(([k,s])=>`<button data-k="${k}" aria-label="Foto">${s}</button>`).join('');
+ $('ovGal').classList.add('on');
+}
+function setPhoto(k){
+ const ok=k==='ok',v=camFor==='sol'?'none':C().v;
+ const html=`<div class="thumb" style="color:${ok?'#1f9d55':'#b7791f'}">${scene(v,{blur:k==='blur'})}<span>Foto adjunta${k==='blur'?' (se ve borrosa)':''}</span></div>`;
+ if(camFor==='sol'){S.sol=k;$('solOut').innerHTML=html}else{S.photo=k;$('photoOut').innerHTML=k==='other'?`<div class="thumb" style="color:#b7791f">${scene(C().v===v?'none':'none')}<span>Foto adjunta</span></div>`:html}
+}
+$('camBtn').onclick=()=>openCam('main');$('upBtn').onclick=()=>openGal('main');
+$('solCam').onclick=()=>openCam('sol');$('solUp').onclick=()=>openGal('sol');
+$('shutter').onclick=()=>{$('ovCam').classList.remove('on');setPhoto('ok')};
+$('camX').onclick=()=>$('ovCam').classList.remove('on');$('galX').onclick=()=>$('ovGal').classList.remove('on');
+$('galGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('ovGal').classList.remove('on');setPhoto(b.dataset.k)});
+
+$('sendBtn').onclick=()=>{
+ const c=C(),E=[],val=id=>$(id).value;
+ [['fArea','Área'],['fLinea','Línea'],['fEquipo','Equipo/máquina'],['fEst','Estación'],['fTipo','Tipo de tag'],['fSub','Subtipo'],['fPrio','Prioridad']].forEach(([id,n])=>{if(!val(id))E.push(`Falta llenar <b>${n}</b>.`)});
+ if(val('fLinea')&&val('fLinea')!==c.linea)E.push(`La línea no corresponde: el caso es en <b>${c.linea}</b>.`);
+ if(val('fEquipo')&&val('fEquipo')!==c.eq)E.push(`El equipo no corresponde: la anormalidad está en la <b>${c.eq}</b>.`);
+ const ti=TIPOS.indexOf(val('fTipo'));
+ if(ti>=0&&!c.ok.includes(ti))E.push(c.ok.includes(4)?'Esto es un riesgo para las personas: clasifícalo como <b>Seguridad: Condición insegura</b>.':'Esto es una anormalidad del equipo, no una condición insegura: usa un tipo <b>AM</b> (sugerido: '+c.ok.map(k=>TIPOS[k].replace('AM: ','')).join(' o ')+').');
+ if(!S.photo)E.push('Adjunta una <b>foto de evidencia</b> con Subir archivo o Tomar foto.');
+ else if(S.photo==='blur')E.push('La foto está <b>borrosa</b>. La evidencia debe ser una fotografía clara.');
+ else if(S.photo==='other')E.push('La foto <b>no muestra la anormalidad</b>. Elige o toma una donde se vea.');
+ if(!/^\d{4,8}_\s*\S.{7,}/.test(val('fDesc').trim()))E.push('La descripción debe empezar con tu nómina y guion bajo: <b>nómina_descripción</b> (ej. 123456_fuga de aceite bajo la llenadora).');
+ const imp=$('fImpl').checked;
+ if(c.fixed&&!imp)E.push('Tú la corregiste en el momento: activa <b>Guardar como implementado</b>.');
+ if(!c.fixed&&imp)E.push('No se corrigió en el momento: <b>no</b> la guardes como implementada; así llega a quien debe atenderla.');
+ if(imp){if(val('fRes').trim().length<10)E.push('Describe en <b>Resolución</b> qué hiciste para corregirla.');if(!S.sol)E.push('Adjunta la <b>foto de la solución</b> que compruebe la corrección.');else if(S.sol==='blur')E.push('La foto de la solución está borrosa.')}
+ if(E.length){S.err+=E.length;S.pen+=Math.min(25,E.reduce((a,x)=>a+(x.startsWith('Falta')?2:8),0));upd();say('<b>Revisa antes de enviar:</b><ul>'+E.map(x=>'<li>'+x+'</li>').join('')+'</ul>','bad');$('fb').dataset.keep=1;setTimeout(()=>delete $('fb').dataset.keep,100);return}
+ const score=Math.max(0,100-S.pen),secs=Math.round((Date.now()-S.t0)/1000);
+ S.res[S.i]={score,secs,err:S.err};
+ $('folio').textContent='Folio TAG-'+(4800+S.i*37+Math.floor(Math.random()*30))+(imp?' · guardado como implementado':' · enviado para atención');
+ $('myTags').textContent=`Tienes ${S.res.filter(Boolean).length} TAG(s) levantados en esta práctica.`;
+ go(7);
+ say(`<b>¡TAG enviado!</b> Puntaje del caso: ${score} · ${fmt(secs)} · ${S.err} error(es).`+(S.i===CASES.length-1?' Ese fue el último caso.':''),'good');
+ $('nextBtn').textContent=S.i===CASES.length-1?'Ver resultados':'Siguiente caso';
+ snap();
+};
+function nextCase(){if(S.i<CASES.length-1){S.i++;loadCase();snap()}else summary()}
+$('nextBtn').onclick=nextCase;
+$('skipBtn').onclick=()=>{S.res[S.i]=S.res[S.i]||{score:0,secs:0,err:0,skip:1};S.i=(S.i+1)%CASES.length;loadCase();snap()};
+
+function summary(){
+ const r=S.res.filter(Boolean),avg=r.length?Math.round(r.reduce((a,b)=>a+b.score,0)/r.length):0,t=r.reduce((a,b)=>a+b.secs,0);
+ $('caseTitle').textContent=avg>=80?'¡Listo para levantar tarjetas!':'Buen intento, vuelve a practicar';
+ $('caseText').textContent=`Completaste ${r.filter(x=>!x.skip).length} de ${CASES.length} casos.`;
+ $('pic').innerHTML=`<div style="padding:24px;text-align:center"><div style="font-size:64px;font-weight:900;color:var(--navy)">${avg}</div><div>puntaje promedio · ${fmt(t)} en total</div></div>`;
+ say('Toca “Reiniciar práctica” para empezar de nuevo, o cambia a modo Reto para competir sin pistas.','good');
+ $('steps').innerHTML=CASES.map((c,k)=>`<li class="${S.res[k]&&!S.res[k].skip?'done':''}"><b>${k+1}</b><span>${c.t} · ${S.res[k]?S.res[k].score+' pts':'sin hacer'}</span></li>`).join('');
+ $('nextBtn').textContent='Reiniciar práctica';$('nextBtn').onclick=()=>{S.i=0;S.res=[];$('nextBtn').onclick=nextCase;loadCase();snap()};
+}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+setInterval(()=>{if(S.stage<7)$('sTime').textContent=fmt(Math.round((Date.now()-S.t0)/1000));const d=new Date();$('clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')},1000);
+
+function setMode(m){S.mode=m;$('mGuia').setAttribute('aria-pressed',m==='guia');$('mReto').setAttribute('aria-pressed',m==='reto');S.res=[];S.i=0;loadCase();snap()}
+$('mGuia').onclick=()=>setMode('guia');$('mReto').onclick=()=>setMode('reto');
+
+$('tblBody').innerHTML=LINES.map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('');
+$('tblBtn').onclick=()=>{$('dlg').classList.add('on');$('dlgX').focus()};
+$('dlgX').onclick=()=>$('dlg').classList.remove('on');
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('dlg').classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').classList.remove('on')});
+
+const Q=[
+ ["¿Cómo debe empezar la descripción del TAG?",["Con el nombre de la línea","nómina_descripción","descripción_nómina","Con la fecha"],1,"Primero tu número de nómina, guion bajo y luego la descripción."],
+ ["¿Dónde encuentras el QR y el usuario de tu línea?",["En el correo de RH","En los pizarrones de tu línea","En la caseta de vigilancia","Te lo da el supervisor cada turno"],1,"El QR, usuario y contraseña están en el pizarrón de tu línea."],
+ ["¿Cuándo activas “Guardar como implementado”?",["Siempre","Cuando la anormalidad es de seguridad","Cuando la corregiste en el momento","Nunca, eso lo hace mantenimiento"],2,"Solo si la solucionaste al momento, con descripción y foto de la solución."],
+ ["¿Qué ícono abre la versión móvil?",["El menú de tres rayas","El ícono de celular arriba a la derecha","El ícono AM","Mis TAGs"],1,"Es el ícono de celular en la barra de colores superior."],
+ ["En la computadora, ¿cuál es la ruta a Hodeia?",["Chrome › Favoritos","Edge › casita › BMM › CI › HODEIA","Teams › Apps","Outlook › Calendario"],1,"Edge, nueva pestaña, casita, sección BMM y en CI el enlace HODEIA."],
+ ["En iPhone, ¿cómo instalas Hodeia como app?",["Desde App Store","Compartir › Agregar a inicio","Menú ⋮ › Instalar aplicación","No se puede"],1,"En iOS se usa Compartir › Agregar a inicio. El menú ⋮ es en Android."]
+];
+const qa=[];
+$('quiz').innerHTML=Q.map((q,i)=>`<div class="q" data-i="${i}"><p>${i+1}. ${q[0]}</p>${q[1].map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}<small></small></div>`).join('');
+$('quiz').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.closest('.q'),i=+d.dataset.i;if(qa[i]!=null)return;
+ const j=+b.dataset.j;qa[i]=j===Q[i][2];
+ d.querySelectorAll('button').forEach((x,k)=>{if(k===Q[i][2])x.classList.add('ok');else if(k===j)x.classList.add('no')});
+ d.querySelector('small').textContent=(qa[i]?'Correcto. ':'No exactamente. ')+Q[i][3];
+ const n=qa.filter(x=>x!=null).length;if(n===Q.length)$('qScore').textContent=`Resultado: ${qa.filter(Boolean).length} de ${Q.length} correctas.`;
+});
+
+function snap(){window.claude?.hot?.snapshot?.(()=>({mode:S.mode,i:S.i,res:S.res}))}
+function start(d){if(d&&d.mode){S.mode=d.mode;S.i=d.i||0;S.res=d.res||[];$('mGuia').setAttribute('aria-pressed',S.mode==='guia');$('mReto').setAttribute('aria-pressed',S.mode==='reto')}loadCase();snap()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
