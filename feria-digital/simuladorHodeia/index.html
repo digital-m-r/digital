@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reto Hodeia</title>
+<meta name="claude:search" content="Reto móvil para practicar el levantamiento de tarjetas de anormalidades en una app tipo Hodeia. El participante se registra con nómina, nombre y línea, resuelve tres casos paso a paso desde su celular con puntaje, tiempo y errores arriba, y envía su resultado al final. Parecido a un simulador de capacitación o juego de entrenamiento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#0a1f7a;--sky:#13a6e6;--ok:#1f9d55;--bad:#d8343f;--ink:#1d2433;--mut:#5a6377;--line:#e3e7ef;--card:#f2f5fb}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--navy)}
+body{color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;background:#fff;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+button,select,input,textarea{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+h1,h2,h3{line-height:1.1;margin:0}
+.scr{display:none;flex:1;flex-direction:column}.scr.on{display:flex}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+.hero{background:var(--navy);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 22px 26px}
+.hero h1{font-size:40px;font-weight:900}
+.hero p{margin:8px 0 0;color:#c9d3ff}
+.hero .ba{display:flex;align-items:center;gap:8px;font-weight:700;color:#ff8fbd;margin-bottom:14px}
+.box{padding:22px;display:flex;flex-direction:column;gap:14px}
+.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px;color:var(--mut)}
+.f input,.f select{font-size:17px;padding:12px 14px;border:1.5px solid #c9d0dd;border-radius:12px;color:var(--ink);background:#fff;min-height:50px}
+.big{border:0;border-radius:14px;background:var(--sky);color:#fff;font-weight:900;font-size:18px;padding:14px;min-height:54px;width:100%}
+.big:disabled{opacity:.5}
+.big.alt{background:var(--card);color:var(--ink)}
+.msg{color:var(--bad);font-size:14px;min-height:20px}
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rules li{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.rules b{flex:none;width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center}
+.demo{font-size:13px;color:var(--mut);text-align:center}
+</style>
+<section class="scr on" id="sReg">
+  <div class="hero">
+    <div class="ba"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 20 11 4h3l7 16h-4l-4.5-10L8 20z" fill="#ff8fbd"/></svg>Hodeia · Levantamiento de tarjetas</div>
+    <h1>Reto Hodeia</h1>
+    <p>Resuelve 3 casos de planta desde tu celular. Cada error resta puntos y el tiempo desempata. ¿Entrarás al Top 5?</p>
+  </div>
+  <form class="box" id="regForm" novalidate>
+    <label class="f">Número de nómina<input id="rNom" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="ej. 123456"></label>
+    <label class="f">Nombre<input id="rName" autocomplete="name" maxlength="60" placeholder="Nombre y apellido"></label>
+    <label class="f">Tu línea<select id="rLine"></select></label>
+    <div class="msg" id="regMsg"></div>
+    <button class="big" id="regBtn">Continuar</button>
+    <p class="demo" id="demoNote"></p>
+  </form>
+</section>
+
+<section class="scr" id="sIntro">
+  <div class="hero"><h1 style="font-size:32px">¿Cómo funciona?</h1><p id="hello">Hola</p></div>
+  <div class="box">
+    <ul class="rules">
+      <li><b>3</b><span>casos reales de planta. Cada caso empieza con 100 puntos.</span></li>
+      <li><b>−5</b><span>por cada toque equivocado o usuario incorrecto.</span></li>
+      <li><b>−8</b><span>por cada dato mal llenado en el TAG al enviarlo.</span></li>
+      <li><b>⏱</b><span>Si hay empate, gana quien lo hizo en menos tiempo.</span></li>
+    </ul>
+    <p style="margin:0;color:var(--mut)">Inicia sesión con el usuario de <b id="introLine"></b>, el mismo que está en el pizarrón de tu línea.</p>
+    <button class="big" id="goBtn">Iniciar reto</button>
+  </div>
+</section>
+
+<style>
+.hud{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 10px}
+.hud .r1{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#c9d3ff;font-weight:700}
+.hud .r2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.hud .r2 div{background:#ffffff1a;border-radius:10px;padding:4px 8px;text-align:center}
+.hud small{display:block;font-size:11px;color:#c9d3ff}
+.hud strong{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:4px;margin-top:8px}
+.dots i{flex:1;height:5px;border-radius:3px;background:#ffffff33}
+.dots i.d{background:#4fd18b}.dots i.c{background:#fff}
+.hud strong.hit{animation:hit .5s}
+@keyframes hit{0%,100%{color:#fff}40%{color:#ff7a84;transform:scale(1.15)}}
+.stepname{padding:12px 16px 4px;font-size:13px;font-weight:700;color:var(--sky)}
+.v{display:none;flex:1;flex-direction:column}.v.on{display:flex}
+</style>
+<section class="scr" id="sPlay">
+  <div class="hud">
+    <div class="r1"><span id="hCase">Caso 1 de 3</span><span id="hTot">Total 0</span></div>
+    <div class="r2">
+      <div><small>Puntaje</small><strong id="hScore">100</strong></div>
+      <div><small>Tiempo</small><strong id="hTime">0:00</strong></div>
+      <div><small>Errores</small><strong id="hErr">0</strong></div>
+    </div>
+    <div class="dots" id="dots"></div>
+  </div>
+  <div class="stepname" id="stepName">Paso 1 de 7</div>
+
+<style>
+.case{padding:4px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.case h2{font-size:26px;font-weight:900}
+.case p{margin:0;color:var(--mut)}
+.pic{border-radius:16px;overflow:hidden;border:1px solid var(--line);position:relative}
+.pic svg{display:block;width:100%;height:auto;cursor:crosshair}
+.pic span{position:absolute;left:8px;bottom:8px;background:#0a1f7ae6;color:#fff;font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;pointer-events:none}
+.grad{background:linear-gradient(90deg,#8a3fb0,#2a8fb8 55%,#1aa39a);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;color:#fff;flex:none;font-weight:700}
+.ib{background:none;border:0;color:#fff;width:48px;height:48px;display:grid;place-items:center;border-radius:12px}
+.ib svg{width:28px;height:28px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px;text-align:center}
+.qrboard{background:#f4f1e8;border:10px solid #b8a27a;border-radius:10px;padding:16px;width:100%;color:#333;font-size:14px}
+.qr{width:150px;height:150px;margin:10px auto;border:0;background:#fff;padding:8px;border-radius:8px;display:block}
+.lbl{width:100%;text-align:left;font-size:13px;color:var(--mut)}
+.lbl input{width:100%;font-size:17px;padding:12px;border:1px solid #c9d0dd;border-radius:10px;margin-top:4px;color:var(--ink);background:#fff}
+.bb{width:100%;border:0;border-radius:10px;background:var(--sky);color:#fff;font-weight:700;padding:13px;min-height:50px}
+.apps{display:flex;gap:30px;justify-content:center;padding:40px 10px}
+.app{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.app span{width:84px;height:84px;border-radius:50%;display:grid;place-items:center}
+.app svg{width:44px;height:44px}
+.nav{margin-top:auto;display:flex;border-top:1px solid var(--line);flex:none;position:sticky;bottom:0;background:#fff}
+.nav button{flex:1;border:0;background:#fff;padding:10px 4px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px}
+.nav svg{width:24px;height:24px}
+</style>
+  <div class="v" id="vFind"><div class="case"><h2 id="cTitle"></h2><p id="cText"></p><div class="pic" id="pic"></div></div></div>
+
+  <div class="v" id="vQr"><div class="center">
+    <strong>Pizarrón de tu línea</strong>
+    <div class="qrboard"><span id="qrLine"></span>
+      <button class="qr" id="qrBtn" aria-label="Código QR"><svg viewBox="0 0 21 21" width="100%" height="100%" shape-rendering="crispEdges"><path fill="#111" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#fff" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#111" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM9 1h2v2H9zM8 4h1v3H8zM11 5h2v2h-2zM9 9h3v1H9zM13 8h2v3h-2zM8 12h2v2H8zM16 9h3v2h-3zM10 15h3v2h-3zM14 13h2v2h-2zM17 14h3v1h-3zM15 17h2v3h-2zM18 18h2v2h-2zM9 18h2v2H9zM1 9h4v2H1zM4 12h2v1H4z"/></svg></button>
+      <div>Escanea para entrar a Hodeia</div>
+    </div>
+    <div style="display:flex;gap:8px;width:100%">
+      <button class="bb" style="background:#e9edf5;color:var(--ink)" data-w="Ese es el tablero de producción. Para entrar a Hodeia escanea el QR.">Tablero de producción</button>
+      <button class="bb" style="background:#e9edf5;color:var(--ink)" data-w="Ese es el formato de 5S. Para entrar a Hodeia escanea el QR.">Formato 5S</button>
+    </div>
+  </div></div>
+
+  <div class="v" id="vLogin"><div class="center">
+    <div style="font-weight:900;font-size:24px;color:#e2336f;display:flex;gap:6px;align-items:center"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M4 20 11 4h3l7 16h-4l-4.5-10L8 20z" fill="#e2336f"/></svg>BuildApp</div>
+    <strong>Iniciar sesión</strong>
+    <label class="lbl">Usuario<input id="fUser" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="usuario de tu línea"></label>
+    <label class="lbl">Contraseña<input type="password" value="xxxxxxxx" readonly aria-readonly="true"></label>
+    <div class="msg" id="loginErr"></div>
+    <button class="bb" id="loginBtn">Iniciar sesión</button>
+    <span style="font-size:12px;color:var(--mut)">En el reto la contraseña ya está escrita. Solo escribe el usuario.</span>
+  </div></div>
+
+  <div class="v" id="vHome">
+    <div class="grad"><button class="ib" data-w="Ese es el menú. Busca cómo entrar a la versión móvil."><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button class="ib" id="mobBtn" aria-label="Versión móvil"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 9l3 3-3 3"/></svg></button></div>
+    <div style="padding:14px;font-size:13px;color:var(--mut)" id="homeUser"></div>
+    <div class="apps" style="opacity:.6">
+      <button class="app" data-w="Primero entra a la versión móvil."><span style="background:#f7b2e0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10l1.5 1.5L12 9M8 15l1.5 1.5L12 14M14 10h3M14 15h3"/></svg></span>TAGs</button>
+      <button class="app" data-w="Primero entra a la versión móvil."><span style="background:#1b5fae"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="9" r="4"/><path d="M4 21c1-4 4-6 7-6s6 2 7 6"/></svg></span>AM</button>
+    </div>
+  </div>
+
+  <div class="v" id="vMob">
+    <div class="grad"><span style="padding-left:8px">Hodeia móvil</span></div>
+    <div class="apps">
+      <button class="app" id="tagIcon"><span style="background:#f7b2e0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10l1.5 1.5L12 9M8 15l1.5 1.5L12 14M14 10h3M14 15h3"/></svg></span>TAGs</button>
+      <button class="app" data-w="AM no es para levantar tarjetas. Busca otra opción."><span style="background:#1b5fae"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="9" r="4"/><path d="M4 21c1-4 4-6 7-6s6 2 7 6"/></svg></span>AM</button>
+    </div>
+  </div>
+
+  <div class="v" id="vTags">
+    <div class="grad"><span style="padding-left:8px">Tags</span></div>
+    <div class="center" style="color:var(--mut);font-size:14px" id="myTags">No tienes TAGs abiertos.</div>
+    <div class="nav">
+      <button data-w="Mis TAGs muestra los que ya levantaste. Necesitas uno nuevo."><svg viewBox="0 0 24 24" fill="#13a6e6"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6z"/></svg>Mis TAGs</button>
+      <button data-w="Asignados son los TAGs que te toca atender. Necesitas uno nuevo."><svg viewBox="0 0 24 24" fill="#555"><rect x="5" y="4" width="14" height="17" rx="2"/></svg>Asignados</button>
+      <button id="crearTag"><svg viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"><rect x="4" y="6" width="14" height="14" rx="2"/><path d="M14 4l6 6-7 7h-3v-3z"/></svg>Crear TAG</button>
+    </div>
+  </div>
+
+<style>
+.form{padding:0 16px 24px;font-size:14px}
+.form h4{color:var(--sky);margin:18px 0 6px;font-size:13px}
+.form label{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eef1f6;color:#3a4256}
+.form select{font-size:16px;border:0;background:none;text-align:right;max-width:62%;color:var(--ink);padding:12px 0;min-height:46px}
+.form textarea{width:100%;font-size:16px;border:1px solid #c9d0dd;border-radius:10px;padding:10px;min-height:80px;color:var(--ink);background:#fff}
+.qs{display:block;margin:6px auto 10px;width:60%;border:0;border-radius:8px;background:var(--sky);color:#fff;padding:10px;font-size:13px;font-weight:700;min-height:44px}
+.pbtn{display:block;width:100%;border:0;border-radius:8px;background:var(--sky);color:#fff;font-weight:700;font-size:13px;padding:12px;margin:6px 0;min-height:48px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:12px 0;gap:10px}
+.sw input{appearance:none;width:52px;height:30px;border-radius:15px;background:#c9d0dd;position:relative;cursor:pointer;flex:none}
+.sw input::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.sw input:checked{background:var(--sky)}.sw input:checked::after{left:25px}
+.thumb{display:flex;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+.thumb svg{width:80px;border-radius:6px;border:1px solid #ddd}
+#solBox{display:none}
+.ferr{background:#fde8ea;color:#8d1c25;border-radius:12px;padding:10px 14px;font-size:14px;display:none;margin-top:14px}
+.ferr ul{margin:4px 0 0;padding-left:18px}
+</style>
+  <div class="v" id="vForm">
+    <div class="grad" style="height:48px"><span style="padding-left:8px">≡ Tags · Nuevo</span></div>
+    <form class="form" id="form" onsubmit="return false">
+      <h4>INFORMACIÓN GENERAL</h4>
+      <button type="button" class="qs" data-w="El QR scan escanea la etiqueta del equipo. En este reto llena los campos a mano.">QR SCAN</button>
+      <label>Área<select id="fArea"></select></label>
+      <label>Línea<select id="fLinea"></select></label>
+      <label>Equipo/máquina<select id="fEquipo"></select></label>
+      <label>Estación<select id="fEst"></select></label>
+      <label>Tipo de tag<select id="fTipo"></select></label>
+      <label>Subtipo<select id="fSub"></select></label>
+      <label>Prioridad<select id="fPrio"></select></label>
+      <h4>FOTO</h4>
+      <button type="button" class="pbtn" id="upBtn">SUBIR ARCHIVO</button>
+      <button type="button" class="pbtn" id="camBtn">TOMAR FOTO</button>
+      <div id="photoOut"></div>
+      <h4>MÁS INFORMACIÓN (FORMATO: NÓMINA_DESCRIPCIÓN DE LA ANOMALÍA)</h4>
+      <textarea id="fDesc" placeholder="Descripción de la anomalía"></textarea>
+      <div class="sw"><span>¿Guardar como implementado?</span><input type="checkbox" id="fImpl" aria-label="Guardar como implementado"></div>
+      <div id="solBox">
+        <h4>RESOLUCIÓN</h4>
+        <textarea id="fRes" placeholder="Resolución"></textarea>
+        <h4>FOTOS DE LA SOLUCIÓN</h4>
+        <button type="button" class="pbtn" id="solUp">SUBIR ARCHIVO</button>
+        <button type="button" class="pbtn" id="solCam">TOMAR FOTO</button>
+        <div id="solOut"></div>
+      </div>
+      <div class="ferr" id="ferr"></div>
+      <button type="button" class="pbtn" id="sendBtn" style="margin-top:16px;background:#0b7fc0;font-size:15px">ENVIAR</button>
+    </form>
+  </div>
+
+<style>
+.done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}
+.done .pts{font-size:72px;font-weight:900;color:var(--navy);line-height:1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chips span{background:var(--card);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+</style>
+  <div class="v" id="vDone"><div class="done">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#1f9d55" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M7 12l3.5 3.5L17 9"/></svg>
+    <strong style="font-size:20px">TAG enviado</strong>
+    <span id="folio" style="color:var(--mut);font-size:14px"></span>
+    <div class="pts" id="dPts">0</div><div style="color:var(--mut)">puntos en este caso</div>
+    <div class="chips" id="dChips"></div>
+    <button class="big" id="nextBtn" style="margin-top:12px">Siguiente caso</button>
+  </div></div>
+
+<style>
+.ov{position:fixed;inset:0;background:#000;color:#fff;display:none;flex-direction:column;z-index:30;max-width:480px;margin:0 auto}
+.ov.on{display:flex}
+.vf{flex:1;display:grid;place-items:center;padding:16px}
+.vf svg{width:100%;border-radius:10px}
+.shut{width:78px;height:78px;border-radius:50%;border:6px solid #fff;background:#fff3;margin:18px auto calc(28px + env(safe-area-inset-bottom));display:block}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px;background:#fff;flex:1;align-content:start}
+.gal button{border:0;padding:0;border-radius:8px;overflow:hidden;background:#eee}
+.gal svg{display:block;width:100%}
+.ovh{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#1d2433;font-weight:700}
+.ovh button{background:none;border:0;color:#fff;min-height:44px;padding:0 10px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,140%);width:min(440px,calc(100% - 24px));background:var(--bad);color:#fff;border-radius:14px;padding:12px 16px;font-size:15px;z-index:40;transition:transform .25s;box-shadow:0 10px 30px #0005}
+.toast{visibility:hidden}.toast.on{transform:translate(-50%,0);visibility:visible}
+</style>
+  <div class="ov" id="ovCam"><div class="ovh"><span>Cámara</span><button id="camX">Cancelar</button></div><div class="vf" id="camView"></div><button class="shut" id="shutter" aria-label="Tomar foto"></button></div>
+  <div class="ov" id="ovGal"><div class="ovh"><span>Galería</span><button id="galX">Cancelar</button></div><div class="gal" id="galGrid"></div></div>
+</section>
+
+<style>
+.final{padding:0 0 24px}
+.final .hero{text-align:center}
+.final .tot{font-size:84px;font-weight:900;line-height:1;margin:10px 0 0}
+.rows{padding:18px 18px 0;display:grid;gap:8px}
+.rows div{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:10px 14px}
+.sent{display:none;text-align:center;padding:18px;color:var(--ok);font-weight:700}
+</style>
+<section class="scr final" id="sFinal">
+  <div class="hero"><p style="margin:0">Tu resultado</p><div class="tot" id="fTot">0</div><p>de 300 puntos posibles</p></div>
+  <div class="rows" id="fRows"></div>
+  <div class="box">
+    <div class="msg" id="sendMsg"></div>
+    <button class="big" id="submitBtn">Enviar resultado</button>
+    <div class="sent" id="sentBox">¡Resultado guardado! Mira la pantalla del expositor para ver si entraste al Top 5.</div>
+    <button class="big alt" id="againBtn" style="display:none">Intentar de nuevo</button>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="alert"></div>
+</div>
+
+<script>
+{
+// ====== CONFIGURACIÓN ======
+// Pega aquí la URL de tu Web App de Apps Script (termina en /exec). Vacía = modo demostración.
+const API_URL = 'https://script.google.com/macros/s/AKfycbxgFVxd9Jz7bke3Oz1AKdlvOCi1M_ytRkFDKo952Y6CcWxH_eqEMVQemv5KQ1SAhPWa/exec';
+// ===========================
+
+const $=id=>document.getElementById(id);
+const LINES=[["Botellas 1","botellas.1"],["Botellas 2","botellas.2"],["Botellas 3","botellas.3"],["Botellas 5","botellas.5"],["Botellas 6","botellas.6"],["Botellas 8","botellas.8"],["RollOn 1","rollon.1"],["Labello 1","labello.1"],["Blister 1","blister.1"],["Blister 2","blister.2"],["Nueva Lip","nueva.lip"],["Banda Manual","banda.manual"],["Linea Pago","linea.pago"],["LineaTubos 1","lineatubos.1"],["LineaTubos 2","lineatubos.2"],["LineaTubos 3","lineatubos.3"],["LineaTubos 4","lineatubos.4"],["LineaTubos 5","lineatubos.5"],["LineaTarros 1","lineatarros.1"],["LineaLatas 2","linealatas.2"],["LineaTarros 3","lineatarros.3"],["LineaTarros 4","lineatarros.4"],["Nueva Tarros","nueva.tarros"]];
+const TIPOS=["AM: Falla de condiciones básicas","AM: Fuente de contaminación","AM: Lugar de difícil acceso","AM: Defecto menor","Seguridad: Condición insegura"];
+const SUB={AM:["Limpieza","Lubricación","Apriete","Fuga","Desgaste"],Seg:["Guarda o protección","Eléctrico","Piso o derrame","Ergonomía","EPP"]};
+const EQ=["Llenadora","Taponadora","Etiquetadora","Encartonadora","Banda transportadora"];
+const CASES=[
+ {eq:"Llenadora",v:"leak",ok:[1],fixed:false,t:"Fuga de aceite",s:"En tu ronda de inicio de turno ves algo debajo de la llenadora. No se puede corregir en este momento. Encuéntralo y repórtalo."},
+ {eq:"Taponadora",v:"guard",ok:[4],fixed:false,t:"Riesgo en la taponadora",s:"Al pasar junto a la taponadora notas algo que pone en riesgo a las personas. No lo puedes corregir tú. Encuéntralo y repórtalo."},
+ {eq:"Encartonadora",v:"screw",ok:[0,3],fixed:true,t:"Pieza floja en la encartonadora",s:"Algo en la guía de la encartonadora estaba flojo. Con la herramienta de tu estación lo apretaste en el momento y quedó firme. Encuéntralo y repórtalo como corresponde."}
+];
+const HOT={leak:[115,150,90,50],guard:[205,45,100,110],screw:[150,130,60,45]};
+const STEPN=["Identifica la anormalidad","Accede a Hodeia","Inicia sesión","Ingresa a la versión móvil","Entra a TAGs","Selecciona Crear TAG","Completa la información, evidencia y solución","TAG enviado"];
+const STEP7=[1,2,2,3,4,4,5,7];
+
+function scene(v,o={}){
+ let x='';
+ if(v==='leak')x='<g fill="#3b2a10"><ellipse cx="160" cy="182" rx="34" ry="6" opacity=".75"/><path d="M150 162q4 7 0 11q-4-4 0-11zM165 160q4 8 0 12q-4-4 0-12zM176 166q4 7 0 11q-4-4 0-11z"/></g>';
+ if(v==='guard')x='<g><rect x="232" y="58" width="60" height="84" fill="#f5c518" stroke="#b58e00" stroke-width="3" transform="skewY(-14) translate(0,62)" opacity=".95"/><circle cx="226" cy="70" r="4" fill="#666"/><circle cx="226" cy="130" r="4" fill="#fff" stroke="#999"/></g>';
+ if(v==='screw')x='<g><rect x="150" y="146" width="70" height="7" fill="#9aa3b3"/><g transform="rotate(-20 182 142)"><rect x="178" y="128" width="8" height="18" fill="#c9ced8" stroke="#666"/><rect x="174" y="124" width="16" height="6" fill="#aab" stroke="#666"/></g></g>';
+ if(v==='dust')x='<g><rect x="88" y="66" width="26" height="18" rx="3" fill="#2d6cdf"/><g fill="#8a6a3a"><circle cx="92" cy="70" r="2.4"/><circle cx="100" cy="78" r="2.4"/><circle cx="108" cy="70" r="2.4"/></g></g>';
+ const mark=o.mark&&HOT[v]?`<rect x="${HOT[v][0]}" y="${HOT[v][1]}" width="${HOT[v][2]}" height="${HOT[v][3]}" rx="12" fill="none" stroke="#d8343f" stroke-width="4"/>`:'';
+ return `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Equipo de la línea"><defs><filter id="bl${o.blur?1:0}"><feGaussianBlur stdDeviation="${o.blur?6:0}"/></filter></defs><g ${o.blur?'filter="url(#bl1)"':''}>
+ <rect width="320" height="200" fill="#e4e9f2"/><rect y="168" width="320" height="32" fill="#c8d0dc"/>
+ <rect x="60" y="40" width="160" height="120" rx="8" fill="#d6dbe4" stroke="#8b94a6" stroke-width="3"/>
+ <rect x="76" y="54" width="70" height="40" rx="4" fill="#9fc8e8" stroke="#6f8aa6" stroke-width="2"/>
+ <rect x="156" y="56" width="48" height="30" rx="4" fill="#20304f"/><circle cx="170" cy="71" r="5" fill="#2ecc71"/><circle cx="188" cy="71" r="5" fill="#e74c3c"/>
+ <rect x="40" y="152" width="240" height="12" rx="6" fill="#5a6377"/>
+ ${[52,92,232,262].map(b=>`<g><rect x="${b}" y="126" width="16" height="26" rx="4" fill="#fff" stroke="#9aa3b3"/><rect x="${b+4}" y="120" width="8" height="7" fill="#1b5fae"/></g>`).join('')}
+ <rect x="220" y="50" width="76" height="100" rx="6" fill="none" stroke="#8b94a6" stroke-width="3" stroke-dasharray="${v==='guard'?'6 6':'0'}"/>
+ <circle cx="258" cy="100" r="18" fill="#b9c0cc" stroke="#8b94a6" stroke-width="3"/>
+ ${x}${mark}</g></svg>`;
+}
+
+const P={nomina:'',nombre:'',linea:'',user:'',id:''};
+const G={ci:0,stage:0,pen:0,err:0,t0:0,res:[],photo:null,sol:null,loginFails:0,playing:false,sent:false};
+const C=()=>CASES[G.ci];
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const caseScore=()=>Math.max(0,100-G.pen);
+const total=()=>G.res.reduce((a,r)=>a+r.score,0);
+
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+function opts(el,arr,ph){el.innerHTML=`<option value="">${ph||'Selecciona'}</option>`+arr.map(a=>`<option>${a}</option>`).join('')}
+opts($('rLine'),LINES.map(l=>l[0]),'Selecciona tu línea');
+$('demoNote').textContent=API_URL?'':'Modo demostración: el resultado no se guarda en Google Sheets.';
+try{const s=JSON.parse(localStorage.getItem('retoHodeiaJugador')||'null');if(s){$('rNom').value=s.nomina||'';$('rName').value=s.nombre||'';$('rLine').value=s.linea||''}}catch(e){}
+
+function post(d){
+ if(!API_URL)return Promise.resolve();
+ return fetch(API_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});
+}
+function live(estado){
+ post({action:'progress',id:P.id,nomina:P.nomina,nombre:P.nombre,linea:P.linea,caso:G.ci+1,paso:G.ci*7+STEP7[G.stage],puntaje:total()+caseScore(),errores:G.res.reduce((a,r)=>a+r.err,0)+G.err,estado:estado||'jugando'}).catch(()=>{});
+}
+
+$('regForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const n=$('rNom').value.trim(),nm=$('rName').value.trim().replace(/\s+/g,' '),l=$('rLine').value;
+ if(!/^\d{4,8}$/.test(n))return $('regMsg').textContent='Escribe tu número de nómina (solo números).';
+ if(nm.length<3)return $('regMsg').textContent='Escribe tu nombre.';
+ if(!l)return $('regMsg').textContent='Selecciona tu línea.';
+ $('regMsg').textContent='';
+ Object.assign(P,{nomina:n,nombre:nm,linea:l,user:LINES.find(x=>x[0]===l)[1]});
+ try{localStorage.setItem('retoHodeiaJugador',JSON.stringify({nomina:n,nombre:nm,linea:l}))}catch(e){}
+ $('hello').textContent=`Hola, ${nm.split(' ')[0]}. Línea ${l}.`;$('introLine').textContent=l;
+ show('sIntro');
+});
+$('goBtn').onclick=()=>{
+ P.id=P.nomina+'-'+Date.now().toString(36);
+ Object.assign(G,{ci:0,res:[],sent:false,playing:true});
+ post({action:'start',id:P.id,nomina:P.nomina,nombre:P.nombre,linea:P.linea,caso:1,paso:0,puntaje:0,errores:0,estado:'jugando'}).catch(()=>{});
+ show('sPlay');loadCase();
+};
+
+function fillForm(){
+ opts($('fArea'),["FIL – Llenado","ENV – Envasado","EMP – Empaque"]);opts($('fLinea'),LINES.map(l=>l[0]));opts($('fEquipo'),EQ);
+ opts($('fEst'),["Estación 1","Estación 2","Estación 3","Estación 4"]);opts($('fTipo'),TIPOS);opts($('fSub'),[],'Elige primero el tipo');opts($('fPrio'),["Alta","Media","Baja"]);
+ $('fDesc').value='';$('fRes').value='';$('fImpl').checked=false;$('solBox').style.display='none';
+ $('photoOut').innerHTML='';$('solOut').innerHTML='';$('ferr').style.display='none';G.photo=null;G.sol=null;
+}
+$('fTipo').addEventListener('change',e=>{const v=e.target.value;opts($('fSub'),v?(v.startsWith('AM')?SUB.AM:SUB.Seg):[],v?'Selecciona':'Elige primero el tipo')});
+$('fImpl').addEventListener('change',e=>$('solBox').style.display=e.target.checked?'block':'none');
+
+function loadCase(){
+ Object.assign(G,{stage:0,pen:0,err:0,t0:Date.now(),loginFails:0});
+ const c=C();
+ $('cTitle').textContent=c.t;$('cText').textContent=c.s;$('qrLine').textContent='Pizarrón · '+P.linea;
+ $('fUser').value='';$('loginErr').textContent='';$('homeUser').textContent='';fillForm();
+ drawPic();go(0);
+}
+function drawPic(){
+ const h=HOT[C().v];
+ $('pic').innerHTML=scene(C().v)+'<span>Toca donde está la anormalidad</span>';
+ const svg=$('pic').querySelector('svg');
+ svg.addEventListener('click',ev=>{
+  if(G.stage!==0)return;
+  const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());
+  if(q.x>=h[0]-6&&q.x<=h[0]+h[2]+6&&q.y>=h[1]-6&&q.y<=h[1]+h[3]+6){$('pic').innerHTML=scene(C().v,{mark:1});setTimeout(()=>go(1),600)}
+  else wrong('Ahí no está. Revisa con calma: fugas, guardas, cables, suciedad o piezas flojas.');
+ });
+}
+function go(st){
+ G.stage=st;
+ const ids=['vFind','vQr','vLogin','vHome','vMob','vTags','vForm','vDone'];
+ document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===ids[st]));
+ $('stepName').textContent=st===7?'Caso terminado':`Paso ${STEP7[st]} de 7 · ${STEPN[st]}`;
+ $('stepName').style.display=st===7?'none':'block';
+ hud();scrollTo(0,0);live();
+}
+function hud(){
+ $('hCase').textContent=`Caso ${G.ci+1} de ${CASES.length}`;$('hTot').textContent=`Total ${total()+(G.stage===7?0:caseScore())}`;
+ $('hScore').textContent=caseScore();$('hErr').textContent=G.err;
+ const cur=STEP7[G.stage];
+ $('dots').innerHTML=[1,2,3,4,5,6,7].map(k=>`<i class="${k<cur||G.stage===7?'d':k===cur?'c':''}"></i>`).join('');
+}
+let tt;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function wrong(m,p=5){
+ G.err++;G.pen+=p;hud();toast(m);
+ ['hScore','hErr'].forEach(i=>{const e=$(i);e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit')});
+ if(navigator.vibrate)try{navigator.vibrate(120)}catch(e){}
+ live();
+}
+$('sPlay').addEventListener('click',e=>{const w=e.target.closest('[data-w]');if(w)wrong(w.dataset.w)});
+$('qrBtn').onclick=()=>go(2);
+$('loginBtn').onclick=()=>{
+ const u=$('fUser').value.trim().toLowerCase();
+ if(u===P.user){$('homeUser').textContent='Sesión: '+u;go(3);return}
+ G.loginFails++;
+ $('loginErr').textContent=G.loginFails>=3?`Tu usuario es: ${P.user}`:(u?'Usuario incorrecto.':'Escribe el usuario de tu línea.');
+ wrong(G.loginFails>=3?'Te mostramos tu usuario. Apréndetelo: está en el pizarrón de tu línea.':'Ese no es el usuario de tu línea. Está en el pizarrón, debajo del QR.');
+};
+$('fUser').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('loginBtn').click()}});
+$('mobBtn').onclick=()=>go(4);
+$('tagIcon').onclick=()=>go(5);
+$('crearTag').onclick=()=>go(6);
+
+let camFor='main';
+function openCam(f){camFor=f;$('camView').innerHTML=scene(f==='sol'?'none':C().v);$('ovCam').classList.add('on')}
+function openGal(f){
+ camFor=f;const v=f==='sol'?'none':C().v;
+ const it=f==='sol'?[['blur',scene('none',{blur:1})],['ok',scene('none')]]:[['blur',scene(v,{blur:1})],['other',scene('none')],['ok',scene(v)],['other',scene('dust')]];
+ $('galGrid').innerHTML=it.map(([k,s])=>`<button data-k="${k}" aria-label="Foto">${s}</button>`).join('');
+ $('ovGal').classList.add('on');
+}
+function setPhoto(k){
+ const v=camFor==='sol'?'none':(k==='other'?'none':C().v);
+ const html=`<div class="thumb">${scene(v,{blur:k==='blur'})}<span style="color:#1f9d55;font-weight:700">Foto adjunta</span></div>`;
+ if(camFor==='sol'){G.sol=k;$('solOut').innerHTML=html}else{G.photo=k;$('photoOut').innerHTML=html}
+}
+$('camBtn').onclick=()=>openCam('main');$('upBtn').onclick=()=>openGal('main');
+$('solCam').onclick=()=>openCam('sol');$('solUp').onclick=()=>openGal('sol');
+$('shutter').onclick=()=>{$('ovCam').classList.remove('on');setPhoto('ok')};
+$('camX').onclick=()=>$('ovCam').classList.remove('on');$('galX').onclick=()=>$('ovGal').classList.remove('on');
+$('galGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('ovGal').classList.remove('on');setPhoto(b.dataset.k)});
+
+$('sendBtn').onclick=()=>{
+ const c=C(),E=[],val=id=>$(id).value;
+ [['fArea','Área'],['fLinea','Línea'],['fEquipo','Equipo/máquina'],['fEst','Estación'],['fTipo','Tipo de tag'],['fSub','Subtipo'],['fPrio','Prioridad']].forEach(([id,n])=>{if(!val(id))E.push(['m',`Falta llenar ${n}.`])});
+ if(val('fLinea')&&val('fLinea')!==P.linea)E.push(['w','La línea no es la tuya.']);
+ if(val('fEquipo')&&val('fEquipo')!==c.eq)E.push(['w','El equipo no es donde está la anormalidad.']);
+ const ti=TIPOS.indexOf(val('fTipo'));
+ if(ti>=0&&!c.ok.includes(ti))E.push(['w','El tipo de tag no corresponde a lo que encontraste.']);
+ if(!G.photo)E.push(['w','Falta la foto de evidencia.']);
+ else if(G.photo==='blur')E.push(['w','La foto está borrosa. La evidencia debe verse clara.']);
+ else if(G.photo==='other')E.push(['w','La foto no muestra la anormalidad.']);
+ const d=val('fDesc').trim();
+ if(!new RegExp('^'+P.nomina+'_\\s*\\S.{7,}').test(d))E.push(['w',/^\d+_/.test(d)?'Revisa tu nómina en la descripción.':'La descripción no tiene el formato correcto.']);
+ const imp=$('fImpl').checked;
+ if(c.fixed!==imp)E.push(['w','Revisa la opción “Guardar como implementado”.']);
+ if(imp){if(val('fRes').trim().length<10)E.push(['w','Describe la resolución.']);if(!G.sol)E.push(['w','Falta la foto de la solución.']);else if(G.sol==='blur')E.push(['w','La foto de la solución está borrosa.'])}
+ if(E.length){
+  const p=Math.min(25,E.reduce((a,x)=>a+(x[0]==='m'?2:8),0));
+  G.err+=E.length;G.pen+=p;hud();live();
+  $('ferr').innerHTML=`<b>No se pudo enviar (−${p} pts):</b><ul>${E.map(x=>'<li>'+x[1]+'</li>').join('')}</ul>`;$('ferr').style.display='block';
+  $('ferr').scrollIntoView({behavior:'smooth',block:'center'});toast('Revisa los datos del TAG');return;
+ }
+ const secs=Math.round((Date.now()-G.t0)/1000);
+ G.res[G.ci]={score:caseScore(),secs,err:G.err,t:c.t};
+ $('folio').textContent='Folio TAG-'+(4800+Math.floor(Math.random()*900))+(imp?' · guardado como implementado':' · enviado para atención');
+ $('dPts').textContent=caseScore();$('dChips').innerHTML=`<span>⏱ ${fmt(secs)}</span><span>${G.err} error(es)</span>`;
+ $('nextBtn').textContent=G.ci<CASES.length-1?'Siguiente caso':'Ver mi resultado';
+ $('myTags').textContent=`Tienes ${G.res.length} TAG(s) levantado(s).`;
+ go(7);
+};
+$('nextBtn').onclick=()=>{if(G.ci<CASES.length-1){G.ci++;loadCase()}else finish()};
+
+function finish(){
+ G.playing=false;
+ const t=G.res.reduce((a,r)=>a+r.secs,0),e=G.res.reduce((a,r)=>a+r.err,0);
+ $('fTot').textContent=total();
+ $('fRows').innerHTML=G.res.map((r,i)=>`<div><span>Caso ${i+1} · ${r.t}</span><b>${r.score}</b></div>`).join('')+`<div><span>Tiempo total</span><b>${fmt(t)}</b></div><div><span>Errores</span><b>${e}</b></div>`;
+ $('submitBtn').style.display='block';$('submitBtn').disabled=false;$('submitBtn').textContent='Enviar resultado';$('sentBox').style.display='none';$('againBtn').style.display='none';$('sendMsg').textContent='';
+ live('por enviar');show('sFinal');
+}
+$('submitBtn').onclick=async()=>{
+ const b=$('submitBtn');b.disabled=true;b.textContent='Enviando…';$('sendMsg').textContent='';
+ const t=G.res.reduce((a,r)=>a+r.secs,0),e=G.res.reduce((a,r)=>a+r.err,0);
+ try{
+  await post({action:'finish',id:P.id,nomina:P.nomina,nombre:P.nombre,linea:P.linea,caso:3,paso:21,puntaje:total(),errores:e,tiempo:t,casos:G.res.map(r=>r.score),estado:'terminado'});
+  G.sent=true;b.style.display='none';$('sentBox').style.display='block';$('againBtn').style.display='block';
+ }catch(err){b.disabled=false;b.textContent='Reintentar envío';$('sendMsg').textContent='No hay conexión. Revisa tu señal y vuelve a intentar.'}
+};
+$('againBtn').onclick=()=>show('sIntro');
+
+setInterval(()=>{if(G.playing&&G.stage<7)$('hTime').textContent=fmt(Math.round((Date.now()-G.t0)/1000))},1000);
+addEventListener('beforeunload',e=>{if(G.playing||(G.res.length===3&&!G.sent)){e.preventDefault();e.returnValue=''}});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#rNom,#rName,#rLine').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

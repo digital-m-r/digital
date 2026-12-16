@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reto Hodeia · Pantalla del expositor</title>
+<meta name="claude:search" content="Pantalla para proyectar durante un entrenamiento: muestra el Top 5 de puntajes del reto Hodeia, quiénes están jugando en vivo con su avance por paso, contadores de participantes y un código QR para entrar al reto. Parecido a un marcador o leaderboard en vivo tipo Kahoot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a1f7a;--deep:#071552;--ink:#fff;--mut:#b9c5f5;--sky:#13a6e6;--gold:#ffc83d;--pink:#ff8fbd;--ok:#4fd18b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{margin:0;line-height:1.05}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:22px 28px 10px}
+.top h1{font-size:clamp(34px,4.2vw,60px);font-weight:900}
+.top p{margin:4px 0 0;color:var(--mut);font-size:clamp(16px,1.5vw,22px)}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;background:#ffffff1a;border-radius:999px;padding:4px}
+.seg button{border:0;background:none;color:#fff;padding:8px 16px;border-radius:999px;font-weight:700;min-height:44px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--bg)}
+.st{font-size:14px;color:var(--mut)}
+.st i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);margin-right:6px;animation:bl 1.6s infinite}
+@keyframes bl{50%{opacity:.3}}
+</style>
+<header class="top">
+  <div><h1>Reto Hodeia</h1><p>Levanta la tarjeta correcta, en el menor tiempo. ¿Quién se queda con el primer lugar?</p></div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Periodo"><button id="bHoy" aria-pressed="true">Hoy</button><button id="bAll" aria-pressed="false">Histórico</button></div>
+    <span class="st" id="st"><i></i>Conectando…</span>
+  </div>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(260px,.62fr);gap:20px;padding:10px 28px 28px}
+@media(max-width:1100px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qrc{grid-column:1/-1}}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr);padding:10px 14px 20px}.top{padding:18px 14px 6px}}
+.card{background:var(--deep);border-radius:24px;padding:22px}
+.card h2{font-size:clamp(22px,2.2vw,32px);font-weight:900;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.card h2 small{font-size:15px;color:var(--mut);font-weight:700}
+.podium{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.podium li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:14px;background:#ffffff10;border-radius:18px;padding:12px 16px;transition:background .4s}
+.podium li.new{animation:flash 2.4s}
+@keyframes flash{0%,40%{background:#ffc83d55}100%{background:#ffffff10}}
+.pos{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:26px;background:#ffffff22}
+.podium li:nth-child(1) .pos{background:var(--gold);color:#3a2a00}
+.podium li:nth-child(2) .pos{background:#d7dce8;color:#22283a}
+.podium li:nth-child(3) .pos{background:#e0a26b;color:#3a1e05}
+.podium li:nth-child(1){background:#ffc83d22}
+.nm{font-weight:900;font-size:clamp(19px,1.8vw,26px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--mut);font-size:15px}
+.sc{text-align:right}
+.sc b{font-size:clamp(28px,2.8vw,40px);font-weight:900;font-variant-numeric:tabular-nums}
+.sc span{display:block;color:var(--mut);font-size:14px}
+.empty{color:var(--mut);padding:24px 6px;text-align:center}
+</style>
+<main class="grid">
+  <section class="card">
+    <h2>Top 5 <small id="topScope">de hoy</small></h2>
+    <ol class="podium" id="top"></ol>
+  </section>
+
+<style>
+.live{display:grid;gap:10px;max-height:70vh;overflow:auto;padding-right:4px}
+.pl{background:#ffffff10;border-radius:16px;padding:10px 14px}
+.pl .r{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pl .r b{font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .r span{font-weight:900;font-variant-numeric:tabular-nums;font-size:20px}
+.bar{height:10px;border-radius:5px;background:#ffffff22;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--sky),var(--ok));transition:width .8s}
+.pl .sub{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:14px}
+.badge{display:inline-block;background:var(--pink);color:#3a0a22;border-radius:999px;padding:1px 10px;font-weight:900;font-size:13px}
+</style>
+  <section class="card">
+    <h2>Jugando en vivo <small id="liveN">0</small></h2>
+    <div class="live" id="live"></div>
+  </section>
+
+<style>
+.qrc{display:flex;flex-direction:column;gap:16px;align-items:stretch}
+.qrbox{background:#fff;border-radius:20px;padding:16px;display:grid;place-items:center}
+.qrbox canvas,.qrbox img{width:100%!important;height:auto!important;max-width:280px}
+.qrc .cta{font-size:clamp(20px,1.9vw,28px);font-weight:900;text-align:center;line-height:1.15}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kp div{background:#ffffff10;border-radius:16px;padding:10px 14px}
+.kp b{display:block;font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.kp span{color:var(--mut);font-size:14px}
+.url{font-size:13px;color:var(--mut);text-align:center;word-break:break-all}
+.last{display:grid;gap:6px;font-size:15px}
+.last div{display:flex;justify-content:space-between;gap:8px;color:var(--mut)}
+.last b{color:#fff}
+</style>
+  <section class="card qrc">
+    <div class="cta">Escanea y entra al reto</div>
+    <div class="qrbox" id="qr"></div>
+    <div class="kp">
+      <div><b id="kIni">0</b><span>iniciaron hoy</span></div>
+      <div><b id="kFin">0</b><span>terminaron</span></div>
+      <div><b id="kRec">0</b><span>récord</span></div>
+      <div><b id="kAvg">0</b><span>promedio</span></div>
+    </div>
+    <div class="last" id="last"></div>
+  </section>
+</main>
+
+<style>
+.rec{position:fixed;left:50%;top:24px;transform:translate(-50%,-160%);background:var(--gold);color:#3a2a00;padding:16px 28px;border-radius:20px;font-size:clamp(20px,2.4vw,34px);font-weight:900;box-shadow:0 20px 50px #0007;transition:transform .5s;z-index:9;text-align:center;max-width:92vw}
+.rec{visibility:hidden}.rec.on{transform:translate(-50%,0);visibility:visible}
+.demo{position:fixed;right:14px;bottom:10px;font-size:13px;color:var(--mut)}
+</style>
+<div class="rec" id="rec" role="status"></div>
+<div class="demo" id="demo"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+// ====== CONFIGURACIÓN ======
+const API_URL = 'https://script.google.com/macros/s/AKfycbxgFVxd9Jz7bke3Oz1AKdlvOCi1M_ytRkFDKo952Y6CcWxH_eqEMVQemv5KQ1SAhPWa/exec';   // URL de tu Web App de Apps Script (termina en /exec). Vacía = datos de demostración.
+const RETO_URL = '';  // URL pública de reto.html. Vacía = misma carpeta que esta página.
+const CADA_SEG = 5;   // cada cuántos segundos se actualiza
+// ===========================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+const PASOS=["Identifica","Accede","Accede","Versión móvil","Crear TAG","Crear TAG","Completa TAG","Enviado"];
+let scope='today',lastTop='',first=true;
+
+const reto=RETO_URL||(API_URL?location.href.replace(/admin\.html.*$/,'reto.html'):'');
+if(!reto){$('qr').innerHTML='<p style="color:#1d2433;text-align:center;margin:20px 0">Aquí aparecerá el QR del reto cuando esté en tu hosting.</p>'}
+else try{new QRCode($('qr'),{text:reto,width:560,height:560,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='No se pudo generar el QR'}
+
+function render(d){
+ $('topScope').textContent=scope==='all'?'histórico':'de hoy';
+ $('top').innerHTML=d.top.length?d.top.map((p,i)=>`<li data-k="${esc(p.nomina)}"><div class="pos">${i+1}</div><div><div class="nm">${esc(p.nombre)}</div><div class="sub">${esc(p.linea)} · ${p.errores} error(es)</div></div><div class="sc"><b>${p.puntaje}</b><span>⏱ ${fmt(p.tiempo)}</span></div></li>`).join(''):'<li class="empty" style="display:block">Aún no hay resultados. ¡Sé el primero!</li>';
+ const key=d.top[0]?d.top[0].nomina+'|'+d.top[0].puntaje:'';
+ if(!first&&key&&key!==lastTop){
+  $('top').firstElementChild.classList.add('new');
+  $('rec').textContent=`¡Nuevo líder! ${d.top[0].nombre} · ${d.top[0].puntaje} pts`;$('rec').classList.add('on');setTimeout(()=>$('rec').classList.remove('on'),5000);
+ }
+ lastTop=key;first=false;
+ $('liveN').textContent=d.enVivo.length+(d.enVivo.length===1?' persona':' personas');
+ $('live').innerHTML=d.enVivo.length?d.enVivo.map(p=>{
+  const pct=Math.min(100,Math.round(p.paso/21*100)),fin=p.estado==='por enviar';
+  return `<div class="pl"><div class="r"><b>${esc(p.nombre)}</b><span>${p.puntaje}</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="sub"><span>${esc(p.linea)}</span><span>${fin?'<span class="badge">Terminó · enviando</span>':(p.paso<1?'Iniciando':`Caso ${p.caso} de 3 · paso ${((p.paso-1)%7)+1} de 7`)}</span></div></div>`}).join(''):'<div class="empty">Nadie está jugando ahora. Escanea el QR y empieza.</div>';
+ $('kIni').textContent=d.iniciaron;$('kFin').textContent=d.terminaron;$('kRec').textContent=d.top[0]?d.top[0].puntaje:0;$('kAvg').textContent=d.promedio;
+ $('last').innerHTML=d.ultimos.length?'<div style="color:#fff;font-weight:700">Últimos resultados</div>'+d.ultimos.map(u=>`<div><span><b>${esc(u.nombre)}</b> · ${esc(u.linea)}</span><span>${u.puntaje}</span></div>`).join(''):'';
+}
+
+async function load(){
+ try{
+  const d=API_URL?await (await fetch(API_URL+'?action=board&scope='+scope,{cache:'no-store'})).json():demo();
+  if(!d.ok)throw 0;
+  render(d);$('st').innerHTML='<i></i>En vivo · '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ }catch(e){$('st').textContent='Sin conexión, reintentando…'}
+}
+function setScope(s){scope=s;$('bHoy').setAttribute('aria-pressed',s==='today');$('bAll').setAttribute('aria-pressed',s==='all');first=true;load()}
+$('bHoy').onclick=()=>setScope('today');$('bAll').onclick=()=>setScope('all');
+
+// ---- Datos de demostración (solo si API_URL está vacía) ----
+const DN=["Ana López","Carlos Ruiz","María Pérez","José Hernández","Lucía Torres","Miguel Ángel Soto","Fernanda Ríos","Luis Gómez","Daniela Cruz","Jorge Méndez","Paola Vargas","Ricardo Núñez"];
+const DL=["Botellas 1","LineaTubos 2","Labello 1","Blister 1","LineaTarros 1","RollOn 1"];
+const D={players:DN.map((n,i)=>({nombre:n,linea:DL[i%DL.length],nomina:String(100200+i),paso:Math.floor(Math.random()*8),puntaje:0,errores:0,caso:1,estado:'jugando'})),res:[["Sofía Ramírez","Botellas 2",288,301],["Héctor Ibarra","LineaTubos 1",276,265],["Karla Ochoa","Labello 1",270,330],["Raúl Medina","Blister 2",255,288]].map((r,i)=>({nomina:'9000'+i,nombre:r[0],linea:r[1],puntaje:r[2],tiempo:r[3],errores:Math.round((300-r[2])/6),hora:''}))};
+function demo(){
+ D.players.forEach(p=>{
+  if(p.estado==='terminado')return;
+  if(Math.random()<.55){p.paso++;if(Math.random()<.25){p.errores++}}
+  p.caso=Math.min(3,Math.floor((p.paso-1)/7)+1);p.puntaje=Math.max(0,Math.round(p.paso/21*300)-p.errores*6);
+  if(p.paso>=21){p.estado='terminado';D.res.push({nomina:p.nomina,nombre:p.nombre,linea:p.linea,puntaje:p.puntaje,errores:p.errores,tiempo:240+Math.floor(Math.random()*260),hora:new Date().toLocaleTimeString('es-MX')});
+   setTimeout(()=>Object.assign(p,{paso:0,errores:0,estado:'jugando'}),12000)}
+ });
+ const top=[...D.res].sort((a,b)=>b.puntaje-a.puntaje||a.tiempo-b.tiempo).filter((r,i,a)=>a.findIndex(x=>x.nomina===r.nomina)===i);
+ return{ok:true,top:top.slice(0,5),enVivo:D.players.filter(p=>p.estado!=='terminado').sort((a,b)=>b.paso-a.paso),ultimos:D.res.slice(-5).reverse(),iniciaron:D.players.length,terminaron:top.length,promedio:top.length?Math.round(top.reduce((a,b)=>a+b.puntaje,0)/top.length):0};
+}
+if(!API_URL)$('demo').textContent='Datos de demostración. Conecta tu Apps Script para ver a tu grupo.';
+
+load();setInterval(load,(API_URL?CADA_SEG:2)*1000);
+}
+</script>
+</body>
+</html>
