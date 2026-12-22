@@ -2336,15 +2336,15 @@ body.proyector{background:#000;overflow:hidden}
 .timer-num{position:absolute;right:80px;top:44px;width:124px;height:124px;border-radius:50%;border:7px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:800}
 
 /* Portada */
-.portada .izq{position:absolute;left:100px;top:120px;width:880px}
+.portada .izq{position:absolute;left:100px;top:70px;width:900px}
 .portada h1{font-size:104px;line-height:.98;margin:20px 0 24px;font-weight:900;letter-spacing:-1px}
 .portada h1 em{font-style:normal;color:#7FB2FF}
 .portada .sub{font-size:34px;opacity:.9;line-height:1.35}
-.portada .qrbox{position:absolute;right:110px;top:110px;width:600px;background:#fff;border-radius:32px;padding:36px;color:var(--texto);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.portada .qrbox{position:absolute;right:110px;top:70px;width:470px;background:#fff;border-radius:28px;padding:24px;color:var(--texto);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 .portada .qrbox .q{display:flex;justify-content:center}
-.portada .qrbox h3{font-size:36px;margin:22px 0 6px;color:var(--azul)}
-.portada .qrbox p{font-size:22px;margin:0;color:var(--gris);word-break:break-all}
-.contador{font-size:30px;margin-top:40px;display:flex;gap:24px;align-items:center}
+.portada .qrbox h3{font-size:30px;margin:12px 0 4px;color:var(--azul)}
+.portada .qrbox p{font-size:19px;margin:0;color:var(--gris);word-break:break-all}
+.contador{font-size:30px;margin-top:20px;display:flex;gap:24px;align-items:center}
 .contador b{font-size:96px;font-weight:900;color:#fff;line-height:1}
 
 /* Tablero de líneas */
@@ -3317,7 +3317,7 @@ function renderProyector(nuevo) {
         <h1>Soy <em>dueño</em><br>de mi máquina</h1>
         <div class="sub">Escanea el código, elige tu línea y tu máquina.<br>Hoy su salud depende de ti.</div>
         <div class="contador"><b id="v-n">0</b><span>dueños<br>conectados</span></div></div>
-      <div class="qrbox"><div class="q">${qrHTML(420)}</div><h3>Escanea con tu cámara</h3><p>${esc(urlJugador())}</p></div>
+      <div class="qrbox"><div class="q">${qrHTML(310)}</div><h3>Escanea con tu cámara</h3><p>${esc(urlJugador())}</p></div>
       <div class="tablero" id="v-tab"></div></div>`;
   } else if (s.t === "intro") {
     const I = INTROS[s.act];
