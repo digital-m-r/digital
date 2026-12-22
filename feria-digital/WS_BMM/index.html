@@ -2676,7 +2676,10 @@ table.adm td{padding:7px 4px;border-bottom:1px solid #EEF1F7;vertical-align:top}
 // 1) Pega aquí la configuración de tu proyecto de Firebase (Realtime Database).
 //    Si la dejas en null, la app corre en "modo demo": funciona solo en una
 //    misma computadora (pestañas del mismo navegador), útil para ensayar.
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  databaseURL: "https://reto-digital-bmm-default-rtdb.firebaseio.com",
+  projectId: "reto-digital-bmm"
+};
 /* Ejemplo:
 const FIREBASE_CONFIG = {
   apiKey: "...",
